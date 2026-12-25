@@ -1,0 +1,115 @@
+name: Stickman Motivational Factory
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      theme_hint:
+        description: "Optional theme hint (leave blank for autonomous Idea Mixer)"
+        required: false
+        type: string
+      archetype_override:
+        description: "Optional archetype (auto | climb | split_level | switch_dilemma | cross_section | duel | bridge_crowd)"
+        required: false
+        default: "auto"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stickman-factory-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      FREELLMAPI_REF: dc8228cd45f498ffe37f20920af480207cc3745e
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Cache FreeLLMAPI build
+        id: freellm-cache
+        uses: actions/cache@v4
+        with:
+          path: freellmapi
+          key: freellmapi-v2-${{ runner.os }}-node22-${{ env.FREELLMAPI_REF }}
+
+      - name: Build FreeLLMAPI (pinned v0.16.72)
+        if: steps.freellm-cache.outputs.cache-hit != 'true'
+        run: |
+          git init -q freellmapi
+          cd freellmapi
+          git fetch -q --depth 1 https://github.com/tashfeenahmed/freellmapi.git "$FREELLMAPI_REF"
+          git checkout -q FETCH_HEAD
+          npm ci --no-audit --no-fund
+          npm run build:server
+
+      - name: Install FFmpeg and Pillow
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Install browser (Crawl4AI + Chromium)
+        if: ${{ vars.BROWSER != 'off' }}
+        run: |
+          pip install "crawl4ai==0.9.7"
+          python -m playwright install --with-deps chromium
+
+      - name: Run isolated Stickman Factory pipeline
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          RESEARCH_URL: ${{ vars.RESEARCH_URL }}
+          BROWSER: ${{ vars.BROWSER }}
+          BOOSTER: ${{ vars.BOOSTER }}
+          REDIS_URL: ${{ secrets.REDIS_URL }}
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          LANGFUSE_HOST: ${{ secrets.LANGFUSE_HOST }}
+          FACTORY_ROOT: stickman_factory
+          THEME_HINT: ${{ inputs.theme_hint }}
+          ARCHETYPE_OVERRIDE: ${{ inputs.archetype_override }}
+        run: |
+          python scripts/run_with_gateway.py
+
+      - name: Upload video artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stickman-short-${{ github.run_id }}
+          path: stickman_factory/outputs/**/final.mp4
+          retention-days: 14
+
+      - name: Commit history and scene ledger (isolated state only)
+        run: |
+          git config user.name "stickman-factory-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add stickman_factory/state/history.json stickman_factory/outputs/*/scene.json stickman_factory/outputs/*/qa_report.json || true
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(stickman-factory): record run ${{ github.run_id }}"
+            git push
+          fi

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["video_id", "archetype", "aspect", "fps", "duration_s", "palette", "scenes", "end_card"],
+  "properties": {
+    "video_id": {"type": "string"},
+    "title": {"type": "string"},
+    "archetype": {
+      "type": "string",
+      "enum": ["climb", "split_level", "switch_dilemma", "cross_section", "duel", "bridge_crowd"]
+    },
+    "aspect": {"type": "string", "const": "9:16"},
+    "fps": {"type": "integer", "minimum": 24, "maximum": 60},
+    "duration_s": {"type": "number", "minimum": 15, "maximum": 60},
+    "palette": {
+      "type": "object",
+      "required": ["bg_top", "bg_bottom", "hero", "rival", "accent"],
+      "properties": {
+        "bg_top": {"type": "string"},
+        "bg_bottom": {"type": "string"},
+        "hero": {"type": "string"},
+        "rival": {"type": "string"},
+        "accent": {"type": "string"}
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["id", "start_s", "end_s", "counter", "caption", "hero_action", "sfx"],
+        "properties": {
+          "id": {"type": "string"},
+          "start_s": {"type": "number"},
+          "end_s": {"type": "number"},
+          "counter": {"type": "string"},
+          "caption": {"type": "string"},
+          "hero_action": {"type": "string"},
+          "rival_action": {"type": "string"},
+          "sfx": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "end_card": {
+      "type": "object",
+      "required": ["text", "hold_s"],
+      "properties": {
+        "text": {"type": "string"},
+        "hold_s": {"type": "number"}
+      }
+    }
+  }
+}
