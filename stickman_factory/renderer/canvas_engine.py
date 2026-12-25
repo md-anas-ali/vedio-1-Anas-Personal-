@@ -18,7 +18,7 @@ def _draw_stickman(draw: ImageDraw.ImageDraw, x: float, y: float, color: str, ph
     draw.line([neck, (x + arm_swing, y - 82 * scale)], fill=color, width=int(13 * scale))
 
 
-def render_frames(spec: dict, frames_dir: Path) -> int:
+def render_frames(spec: dict, frames_dir: Path, first: int = 0, last: int | None = None) -> int:
     frames_dir.mkdir(parents=True, exist_ok=True)
     fps = int(spec.get("fps", 30))
     duration = float(spec.get("duration_s", 30.0))
@@ -28,7 +28,8 @@ def render_frames(spec: dict, frames_dir: Path) -> int:
     archetype = spec["archetype"]
     font = ImageFont.load_default()
 
-    for f in range(total_frames):
+    last = total_frames if last is None else min(last, total_frames)
+    for f in range(first, last):
         t = f / fps
         img = Image.new("RGB", (W, H), palette["bg_top"])
         draw = ImageDraw.Draw(img)
@@ -75,5 +76,5 @@ def render_frames(spec: dict, frames_dir: Path) -> int:
             draw.rectangle([90, H // 2 - 140, W - 90, H // 2 + 140], fill="#090d16", outline=palette["accent"], width=5)
             draw.text((160, H // 2), spec.get("end_card", {}).get("text", "KEEP GOING."), fill="#ffffff", font=font)
 
-        img.save(frames_dir / f"frame_{f:05d}.png")
-    return total_frames
+        img.save(frames_dir / f"frame_{f - first:05d}.png")
+    return last - first

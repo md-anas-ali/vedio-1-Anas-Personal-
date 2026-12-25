@@ -22,18 +22,17 @@ def synth_bed_wav(wav_path: Path, duration_s: float, sample_rate: int = 44100) -
         wf.writeframes(bytes(frames))
 
 
-def mux_video(frames_dir: Path, wav_path: Path, out_mp4: Path, fps: int = 30) -> None:
-    out_mp4.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [
-        "ffmpeg", "-y",
-        "-framerate", str(fps),
-        "-i", str(frames_dir / "frame_%05d.png"),
-        "-i", str(wav_path),
-        "-c:v", "libx264",
-        "-pix_fmt", "yuv420p",
-        "-c:a", "aac",
-        "-b:a", "128k",
-        "-shortest",
-        str(out_mp4),
-    ]
-    subprocess.run(cmd, check=True)
+def encode_segment(frames_dir: Path, out_mp4: Path, fps: int = 30) -> None:
+    tmp = out_mp4.with_name("tmp_" + out_mp4.name)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps),
+                    "-i", str(frames_dir / "frame_%05d.png"),
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(tmp)], check=True)
+    tmp.replace(out_mp4)  # a half-written segment never looks finished
+
+
+def join_video(segments: list, wav_path: Path, out_mp4: Path) -> None:
+    listing = out_mp4.parent / "segments.txt"
+    listing.write_text("".join(f"file '{p.resolve()}'\n" for p in segments))
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing),
+                    "-i", str(wav_path), "-c:v", "copy", "-c:a", "aac", "-b:a", "128k",
+                    "-shortest", str(out_mp4)], check=True)

@@ -1,10 +1,13 @@
 name: Stickman Motivational Factory
+run-name: "video ${{ inputs.request_id || github.run_id }}"
 
 on:
-  schedule:
-    - cron: "0 6 * * *"
   workflow_dispatch:
     inputs:
+      request_id:
+        description: "Same id again = resume from checkpoint (letters, numbers, -)"
+        required: false
+        type: string
       theme_hint:
         description: "Optional theme hint (leave blank for autonomous Idea Mixer)"
         required: false
@@ -29,6 +32,14 @@ jobs:
     env:
       FREELLMAPI_REF: dc8228cd45f498ffe37f20920af480207cc3745e
     steps:
+      - name: Set job id
+        env:
+          RAW_ID: ${{ inputs.request_id }}
+        run: |
+          ID=$(printf '%s' "$RAW_ID" | tr -cd 'A-Za-z0-9-' | cut -c1-40)
+          echo "JOB_ID=${ID:-$GITHUB_RUN_ID}" >> "$GITHUB_ENV"
+          echo "CKPT_TAG=ckpt-${ID:-$GITHUB_RUN_ID}" >> "$GITHUB_ENV"
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
@@ -52,15 +63,31 @@ jobs:
           path: freellmapi
           key: freellmapi-v2-${{ runner.os }}-node22-${{ env.FREELLMAPI_REF }}
 
+      - name: Restore FreeLLMAPI from Release cache
+        if: steps.freellm-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release download deps-cache -p "freellmapi-$FREELLMAPI_REF.tar.gz" -O /tmp/f.tar.gz; then
+            tar -xzf /tmp/f.tar.gz
+          fi
+
       - name: Build FreeLLMAPI (pinned v0.16.72)
         if: steps.freellm-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          if [ -f freellmapi/server/dist/index.js ]; then echo "restored from Release"; exit 0; fi
           git init -q freellmapi
           cd freellmapi
           git fetch -q --depth 1 https://github.com/tashfeenahmed/freellmapi.git "$FREELLMAPI_REF"
           git checkout -q FETCH_HEAD
           npm ci --no-audit --no-fund
           npm run build:server
+          cd ..
+          tar -czf "/tmp/freellmapi-$FREELLMAPI_REF.tar.gz" freellmapi
+          gh release view deps-cache >/dev/null 2>&1 || gh release create deps-cache --prerelease --title deps-cache --notes cache || true
+          gh release upload deps-cache "/tmp/freellmapi-$FREELLMAPI_REF.tar.gz" --clobber || true
 
       - name: Install FFmpeg and Pillow
         run: |
@@ -91,10 +118,20 @@ jobs:
           LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
           LANGFUSE_HOST: ${{ secrets.LANGFUSE_HOST }}
           FACTORY_ROOT: stickman_factory
+          GH_TOKEN: ${{ github.token }}
           THEME_HINT: ${{ inputs.theme_hint }}
           ARCHETYPE_OVERRIDE: ${{ inputs.archetype_override }}
         run: |
           python scripts/run_with_gateway.py
+
+      - name: Publish video to Release, then clear checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DIR=$(dirname "$(ls stickman_factory/outputs/*/final.mp4 | head -1)")
+          gh release view "video-$JOB_ID" >/dev/null 2>&1 || gh release create "video-$JOB_ID" --title "video-$JOB_ID" --notes "Run $GITHUB_RUN_ID"
+          gh release upload "video-$JOB_ID" "$DIR/final.mp4" "$DIR/scene.json" "$DIR/qa_report.json" --clobber
+          gh release delete "$CKPT_TAG" --yes --cleanup-tag || true
 
       - name: Upload video artifact
         uses: actions/upload-artifact@v4
@@ -111,5 +148,5 @@ jobs:
           git add stickman_factory/state/history.json stickman_factory/outputs/*/scene.json stickman_factory/outputs/*/qa_report.json || true
           if ! git diff --staged --quiet; then
             git commit -m "chore(stickman-factory): record run ${{ github.run_id }}"
-            git push
+            git pull --rebase && git push
           fi
