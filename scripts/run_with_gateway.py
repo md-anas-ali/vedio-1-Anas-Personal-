@@ -1,6 +1,7 @@
 """Start FreeLLMAPI on this machine, run the video pipeline against it, then stop it."""
 import json
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -18,6 +19,23 @@ PROVIDERS = {
 }
 
 
+def provider_keys() -> list:
+    """Each secret may hold many keys, separated by new lines, commas or semicolons.
+
+    FreeLLMAPI replaces a key that has the same platform and label, so every key gets its own label.
+    """
+    keys = []
+    for name, platform in PROVIDERS.items():
+        found = [k.strip() for k in re.split(r"[,;\s]+", os.getenv(name, "")) if k.strip()]
+        for number, key in enumerate(dict.fromkeys(found), 1):  # drops duplicates, keeps order
+            if os.getenv("GITHUB_ACTIONS"):
+                print(f"::add-mask::{key}", flush=True)
+            keys.append({"platform": platform, "key": key, "label": f"{platform}-{number}"})
+        if found:
+            print(f"{platform}: {len(set(found))} key(s)", flush=True)
+    return keys
+
+
 def call(url: str, body: dict | None = None, token: str = "") -> dict:
     headers = {"Content-Type": "application/json"}
     if token:
@@ -30,8 +48,7 @@ def call(url: str, body: dict | None = None, token: str = "") -> dict:
 def main() -> int:
     server_dir = Path(os.getenv("FREELLMAPI_DIR", "freellmapi")).resolve()
     config = json.loads(os.getenv("FREELLM_EXTRA_JSON", "").strip() or "{}")
-    keys = [{"platform": platform, "key": os.environ[name].strip()}
-            for name, platform in PROVIDERS.items() if os.getenv(name, "").strip()]
+    keys = provider_keys()
     if not keys and not config.get("customProviders"):
         print("No provider key found. Add at least one of: " + ", ".join(PROVIDERS))
         return 1
