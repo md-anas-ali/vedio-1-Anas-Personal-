@@ -54,8 +54,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: {python-version: "3.12", cache: pip}
       - name: Install system tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core espeak-ng libegl1 libgl1
@@ -73,8 +73,8 @@ jobs:
       matrix:
         topic: ["শৃঙ্খলা", "ব্যর্থতার পর ফিরে আসা", "একা পথ চলা"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: {python-version: "3.12", cache: pip}
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core espeak-ng libegl1 libgl1
       - run: pip install -r requirements.txt
@@ -84,7 +84,7 @@ jobs:
           USE_LLM: "off"
           TTS: "off"
         run: python -m stickman_factory.cli --history /tmp/history.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: trial-${{ strategy.job-index }}
@@ -99,8 +99,8 @@ jobs:
       group: stickman-produce
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: {python-version: "3.12", cache: pip}
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core espeak-ng libegl1 libgl1
       - run: pip install -r requirements.txt
@@ -129,7 +129,7 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
         run: python -m stickman_factory.cli
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: videos-${{ github.run_id }}
