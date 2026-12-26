@@ -1,0 +1,38 @@
+# Parable Factory
+
+AI-only 2D cut-out parable videos: Gemini plans -> Colab GPU (ComfyUI + Qwen-Image-Edit-2511) draws -> ffmpeg builds the MP4.
+
+Run: Actions -> "Parable Factory (AI + Colab GPU)" -> Run workflow.
+
+## Secrets (Settings -> Secrets and variables -> Actions)
+| Name | কী |
+|---|---|
+| `GEMINI_API_KEY` | AI Studio key (একাধিক হলে কমা দিয়ে) |
+| `GPU_RUNNER_PAT` | Fine-grained PAT, শুধু এই repo, **Administration: Read and write** |
+| `COLAB_CLIENT_ID`, `COLAB_CLIENT_SECRET`, `COLAB_REFRESH_TOKEN` | নিচে দেখুন |
+| `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `CEREBRAS_API_KEY`, `MISTRAL_API_KEY` | ঐচ্ছিক; FreeLLMAPI এগুলো ঘুরিয়ে ব্যবহার করে (কমা দিয়ে একাধিক) |
+| `FREELLM_EXTRA_JSON` | ঐচ্ছিক FreeLLMAPI config (customProviders) |
+| `LLM_BASE_URL`, `LLM_API_KEY` | ঐচ্ছিক; FreeLLMAPI চালু না হলে ব্যবহৃত অন্য OpenAI-compatible endpoint |
+
+প্ল্যান ধাপে FreeLLMAPI নিজে থেকে চালু হয়। `auto` মডেল ব্যবহার হয় না: দ্বিতীয় সেরা মডেল আগে, ব্যর্থ হলে পরেরটা, সবচেয়ে সেরাটা সবার শেষে। ভুল key (401/403) health check-এ বাদ যায়। গান থাকলে আগে Gemini সরাসরি শোনে।
+
+Variables (ঐচ্ছিক): `COLAB_QUOTA_PROJECT`, `COLAB_ACCELERATOR`, `GEMINI_MODEL`, `LLM_MODEL`.
+
+## Colab OAuth (একবার)
+1. Google Cloud project-এ Colab API (`colaboratory.googleapis.com`) চালু করুন।
+2. OAuth client (type: Desktop app) বানিয়ে `client_secret.json` নামান। Consent screen "Testing" অবস্থায় থাকলে refresh token ৭ দিন পরে বাতিল হয়।
+3. নিজের কম্পিউটারে:
+```
+pip install google-auth-oauthlib
+python -c "from google_auth_oauthlib.flow import InstalledAppFlow as F; print(F.from_client_secrets_file('client_secret.json',['https://www.googleapis.com/auth/colaboratory']).run_local_server(port=0).refresh_token)"
+```
+4. প্রথম রানে quota project সংক্রান্ত 403 এলে `COLAB_QUOTA_PROJECT` variable-এ project ID দিন।
+
+## জানা সীমাবদ্ধতা
+- মডেল (প্রায় ২০-৩০ GB) প্রথম রানে Hugging Face থেকে নেমে `model-cache-v1` release-এ জমা হয়; পরের রানগুলো release থেকে নেয়।
+- Free T4-এর সিস্টেম RAM কম (~১২ GB), তাই memory শেষ হয়ে যেতে পারে। High-RAM runtime নিরাপদ।
+- Free Colab-এ notebook UI এড়িয়ে remote runner চালানো Google-এর ব্যবহারবিধিতে আটকাতে পারে; আগে Colab FAQ দেখে নিন। Pro / compute units নিরাপদ।
+- নড়াচড়া = একেকটি সিনের ১-৩টি AI ছবি, cross-fade ও ধীর camera zoom। হাত-পা ধরে ধরে animation নয়।
+
+## Test
+`python -m unittest discover tests` (ffmpeg লাগে; নকল ComfyUI সার্ভার ব্যবহার করে)

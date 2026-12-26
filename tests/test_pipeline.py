@@ -1,0 +1,100 @@
+"""End to end with a fake ComfyUI server and a ready plan: no GPU, no API keys."""
+import io
+import json
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from unittest import mock
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from parable_factory import assemble, frames, plan  # noqa: E402
+
+GRAPHS = []
+
+
+class FakeComfy(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def send(self, data):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        if self.path == "/prompt":
+            GRAPHS.append(json.loads(body)["prompt"])
+            self.send(json.dumps({"prompt_id": str(len(GRAPHS))}).encode())
+        else:
+            self.send(b'{"name":"up.png"}')
+
+    def do_GET(self):
+        if self.path.startswith("/history/"):
+            pid = self.path.rsplit("/", 1)[1]
+            self.send(json.dumps({pid: {"outputs": {"16": {"images": [{"filename": "a.png"}]}}}}).encode())
+        else:
+            buf = io.BytesIO()
+            Image.new("RGB", (frames.W, frames.H), (90, 130, 190)).save(buf, "PNG")
+            self.send(buf.getvalue())
+
+
+class PipelineTest(unittest.TestCase):
+    def test_voice_pipeline(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), FakeComfy)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            data = plan.validate({"title": "t", "character": "c", "scenes": [
+                {"narration": "আজ শুরু হলো", "seconds": 2, "label": "YEAR 1", "shots": ["a", "b"],
+                 "tags": [{"text": "আশ্রয়", "x": .2, "y": .4}]},
+                {"narration": "two", "seconds": 2, "shots": ["c"]},
+                {"narration": "three", "seconds": 2, "shots": ["d", "e", "f"]}]}, False)
+            for i, s in enumerate(data["scenes"]):
+                s["voice"] = f"v{i}.mp3"
+                subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", str(out / s["voice"])], check=True)
+            (out / "plan.json").write_text(json.dumps(data), encoding="utf-8")
+            frames.make(out, frames.Comfy(f"http://127.0.0.1:{server.server_port}"), "model.gguf")
+            final = assemble.make(out)
+            self.assertEqual(len(GRAPHS), 6)
+            self.assertAlmostEqual(plan.duration(final), 6.0, delta=0.15)
+        server.shutdown()
+        server.server_close()
+
+    def test_song_timing_has_no_drift(self):
+        scenes = [{"seconds": 3.0} for _ in range(7)]
+        plan.fit(scenes, 47.3)
+        self.assertAlmostEqual(sum(s["seconds"] for s in scenes), 47.3, delta=1 / plan.FPS)
+
+    def test_mcp_reply_after_progress_notification(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+        import wake_gpu_pool as pool
+
+        raw = b'data: {"method":"notifications/progress"}\n\ndata: {"id":2,"result":{"isError":false}}\n'
+        reply = mock.MagicMock()
+        reply.__enter__.return_value.read.return_value = raw
+        reply.__enter__.return_value.headers = {}
+        with mock.patch("urllib.request.urlopen", return_value=reply):
+            res, _ = pool._colab_http_json("POST", "http://x", {}, {})
+        self.assertIn("result", res)
+        self.assertEqual(pool.mcp_error(res), "")
+
+    def test_next_best_model_goes_first(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+        from run_with_gateway import next_best_first
+
+        def row(name, rank, keys=1):
+            return {"canonicalId": name, "intelligenceRank": rank, "keyCount": keys, "enabled": True}
+
+        rows = [row("c", 3), row("a", 1), row("b", 2), row("x-lite", 0), row("nokey", 1, 0)]
+        self.assertEqual(next_best_first(rows), ["b", "c", "a"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,45 +1,183 @@
-name: Free Scene Factory
+name: Parable Factory (AI + Colab GPU)
 on:
   workflow_dispatch:
     inputs:
       topic:
-        description: "Topic in English (blank = AI chooses)"
+        description: "Topic (blank = AI chooses)"
         type: string
         required: false
+      language:
+        description: "Narration and on-screen text"
+        type: choice
+        options: [en, bn]
+        default: en
+      audio:
+        description: "auto = song from assets/music if present, else AI voice"
+        type: choice
+        options: [auto, song, voice]
+        default: auto
+      model:
+        description: "Qwen quantization (auto picks by Colab RAM)"
+        type: choice
+        options: [auto, fp8, Q4_K_M, Q3_K_M]
+        default: auto
+
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: parable-factory
+  cancel-in-progress: false
+
+env:
+  COLAB_CLIENT_ID: ${{ secrets.COLAB_CLIENT_ID }}
+  COLAB_CLIENT_SECRET: ${{ secrets.COLAB_CLIENT_SECRET }}
+  COLAB_REFRESH_TOKEN: ${{ secrets.COLAB_REFRESH_TOKEN }}
+  COLAB_QUOTA_PROJECT: ${{ vars.COLAB_QUOTA_PROJECT }}
+  COLAB_ACCELERATOR: ${{ vars.COLAB_ACCELERATOR }}
+
 jobs:
-  produce:
+  plan:
+    name: 1. Plan and audio
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    concurrency:
-      group: stickman-free
-      cancel-in-progress: false
+    timeout-minutes: 20
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip}
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core libegl1 libgl1 fluidsynth fluid-soundfont-gm
-      - run: pip install -r requirements.txt -r requirements-optional.txt
-      - name: Make video
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -r requirements.txt
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Build FreeLLMAPI gateway
+        continue-on-error: true
+        run: |
+          git init -q "$RUNNER_TEMP/freellmapi" && cd "$RUNNER_TEMP/freellmapi"
+          git fetch -q --depth 1 https://github.com/tashfeenahmed/freellmapi cba628f2630a9e99775bc6240f0ef9c7b7cda969
+          git checkout -q FETCH_HEAD
+          npm ci --no-audit --no-fund
+          npm run build -w server
+      - name: Story, scenes, timing
         env:
           TOPIC: ${{ inputs.topic }}
-          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          VIDEO_LANG: ${{ inputs.language }}
+          AUDIO_MODE: ${{ inputs.audio }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: python -m stickman_factory.free.director --topic "$TOPIC"
+          FREELLM_EXTRA_JSON: ${{ secrets.FREELLM_EXTRA_JSON }}
+          FREELLMAPI_DIR: ${{ runner.temp }}/freellmapi
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+        run: python scripts/run_with_gateway.py
       - uses: actions/upload-artifact@v4
-        with:
-          name: free-video-${{ github.run_id }}
-          path: outputs/free/**
+        with: {name: plan, path: outputs/run, if-no-files-found: error}
       - name: Remember this story
         run: |
-          [ -f stickman_factory/state/free_history.json ] || exit 0
-          git config user.name "stickman-factory-bot"
+          git config user.name "parable-factory-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add stickman_factory/state/free_history.json
-          git diff --staged --quiet || { git commit -m "chore: record free story [skip ci]"; git pull --rebase && git push; }
+          git add state/history.json
+          git diff --staged --quiet || { git commit -m "chore: record story [skip ci]"; git pull --rebase && git push; }
+
+  wake:
+    name: 2. Wake Colab GPU
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      runs_on: ${{ steps.wake.outputs.runs_on }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: wake
+        env:
+          GH_TOKEN: ${{ secrets.GPU_RUNNER_PAT }}
+        run: python3 scripts/wake_gpu_pool.py
+
+  render:
+    name: 3. GPU frames
+    needs: wake
+    runs-on: ${{ fromJSON(needs.wake.outputs.runs_on) }}
+    timeout-minutes: 240
+    permissions:
+      contents: write
+    env:
+      COLAB_CLIENT_ID: ""
+      COLAB_CLIENT_SECRET: ""
+      COLAB_REFRESH_TOKEN: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: plan, path: outputs/run}
+      - name: ComfyUI + Qwen-Image-Edit
+        id: setup
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          QWEN_QUANT: ${{ inputs.model }}
+        run: bash gpu_infra/bootstrap.sh
+      - name: Generate scene frames
+        run: python3 -m parable_factory frames
+      - name: ComfyUI log
+        if: failure()
+        run: tail -80 /tmp/comfyui.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: frames, path: outputs/run/frames, if-no-files-found: ignore}
+      - name: Save models to the GitHub Release (uploads new files only)
+        if: always() && steps.setup.outcome == 'success'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 gpu_infra/release_sync.py push-models --tag model-cache-v1 --src "$HOME/parable-models"
+
+  keepalive:
+    name: Keep Colab busy
+    needs: wake
+    runs-on: ubuntu-24.04
+    timeout-minutes: 310
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/colab_keepalive.py
+
+  assemble:
+    name: 4. Final MP4
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core libraqm0
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: {name: plan, path: outputs/run}
+      - uses: actions/download-artifact@v4
+        with: {name: frames, path: outputs/run/frames}
+      - run: python -m parable_factory assemble
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parable-video-${{ github.run_id }}
+          path: |
+            outputs/run/final.mp4
+            outputs/run/plan.json
+
+  cleanup:
+    name: Delete Colab runtime
+    needs: [wake, render, keepalive]
+    if: always() && needs.wake.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/colab_keepalive.py --delete
