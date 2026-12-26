@@ -10,6 +10,9 @@ import time
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from stickman_factory.keycheck import BASES, key_ok  # noqa: E402
+
 PROVIDERS = {
     "GROQ_API_KEY": "groq",
     "GEMINI_API_KEY": "google",
@@ -30,9 +33,13 @@ def provider_keys() -> list:
         for number, key in enumerate(dict.fromkeys(found), 1):  # drops duplicates, keeps order
             if os.getenv("GITHUB_ACTIONS"):
                 print(f"::add-mask::{key}", flush=True)
+            if not key_ok(name, BASES[name], key):
+                print(f"{platform}-{number}: wrong key, not used", flush=True)
+                continue
             keys.append({"platform": platform, "key": key, "label": f"{platform}-{number}"})
         if found:
-            print(f"{platform}: {len(set(found))} key(s)", flush=True)
+            usable = sum(k["platform"] == platform for k in keys)
+            print(f"{platform}: {usable} of {len(set(found))} key(s) usable", flush=True)
     return keys
 
 
@@ -50,7 +57,7 @@ def main() -> int:
     config = json.loads(os.getenv("FREELLM_EXTRA_JSON", "").strip() or "{}")
     keys = provider_keys()
     if not keys and not config.get("customProviders"):
-        print("No provider key found. Add at least one of: " + ", ".join(PROVIDERS))
+        print("No usable provider key found. Add at least one of: " + ", ".join(PROVIDERS))
         return 1
 
     email, password = "bot@example.com", secrets.token_urlsafe(24)

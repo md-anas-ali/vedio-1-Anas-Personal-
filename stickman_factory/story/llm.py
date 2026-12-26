@@ -6,6 +6,7 @@ import os
 import re
 import urllib.request
 
+from ..keycheck import key_ok
 from ..render.worlds import WORLDS
 
 PROVIDERS = [  # env var, base url, preferred model-name fragments
@@ -107,6 +108,9 @@ def llm_story(topic: str, lang: str, seed: int, history) -> dict:
         'Reply with JSON only: {"title":"","world":"","beats":[{"role":"","progress":0,"shot":"","line":"","label":""}]}')
     errors = []
     for name, base, key, prefs in endpoints():
+        if not key_ok(name, base, key):
+            errors.append(f"{name}: wrong key, not used")
+            continue
         try:
             for model in _models(name, base, key, prefs):
                 try:

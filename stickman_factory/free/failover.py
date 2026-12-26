@@ -7,6 +7,7 @@ import threading
 import time
 import urllib.error
 
+from ..keycheck import key_ok
 from ..story.llm import SKIP, _http, endpoints
 
 NOT_TEXT = SKIP + ("rerank", "transcri", "speech", "orpheus", "safeguard", "imagen", "veo", "lyria",
@@ -41,6 +42,9 @@ def queues(log):
     for name, base, key, prefs in endpoints():
         count[name] = count.get(name, 0) + 1
         label = f"{name}#{count[name]}"
+        if not key_ok(name, base, key):
+            log(f"{label}: wrong key, not used")
+            continue
         try:
             ranked = rank(models(name, base, key), prefs)
         except Exception as exc:
