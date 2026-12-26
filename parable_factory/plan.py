@@ -7,13 +7,17 @@ import os
 import random
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 from . import llm
 
 FPS = 30
 HISTORY = Path("state/history.json")
-VOICES = {"bn": "bn-BD-NabanitaNeural", "en": "en-US-AndrewNeural"}
+# Same-language voices, tried in this order when the service refuses one.
+VOICES = {"bn": ["bn-BD-NabanitaNeural", "bn-BD-PradeepNeural", "bn-IN-TanishaaNeural"],
+          "en": ["en-US-AndrewNeural", "en-US-BrianNeural", "en-US-AvaNeural"]}
+WAITS = (5, 15, 30, 60)  # seconds between attempts: the free TTS service drops connections for a while
 MUSIC_DIR = Path("assets/music")
 
 PROMPT = """You plan a vertical 9:16 parable short drawn as a 2D cut-out illustration: soft gradient sky, dark outlines,
@@ -68,13 +72,29 @@ def speak(text: str, voice: str, out: Path) -> None:
     async def run():
         await edge_tts.Communicate(text, voice).save(str(out))
 
-    for attempt in range(3):
+    for wait in (*WAITS, None):
         try:
             asyncio.run(run())
             return
-        except Exception:
-            if attempt == 2:
+        except Exception as exc:
+            if wait is None:
                 raise
+            print(f"voice {voice} failed, retrying in {wait}s: {str(exc)[:150]}", flush=True)
+            time.sleep(wait)
+
+
+def narrate(scenes: list[dict], voices: list[str], out: Path) -> None:
+    """One voice for the whole video: if a voice keeps failing, start again with the next one."""
+    for n, voice in enumerate(voices):
+        try:
+            for i, s in enumerate(scenes):
+                s["voice"] = f"voice_{i:02d}.mp3"
+                speak(s["narration"], voice, out / s["voice"])
+            return
+        except Exception:
+            if n == len(voices) - 1:
+                raise
+            print(f"voice {voice} unavailable, switching to {voices[n + 1]}", flush=True)
 
 
 def pick_song(mode: str) -> Path | None:
@@ -101,9 +121,9 @@ def make(topic: str, lang: str, mode: str, out: Path) -> dict:
         plan["song"], plan["song_seconds"] = f"song{song.suffix.lower()}", length
         fit(scenes, length)
     else:
-        for i, s in enumerate(scenes):
-            s["voice"] = f"voice_{i:02d}.mp3"
-            speak(s["narration"], os.getenv("TTS_VOICE") or VOICES[lang], out / s["voice"])
+        forced = os.getenv("TTS_VOICE")
+        narrate(scenes, [forced] if forced else VOICES[lang], out)
+        for s in scenes:
             s["seconds"] = round((duration(out / s["voice"]) + 0.6) * FPS) / FPS
     (out / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
     HISTORY.parent.mkdir(parents=True, exist_ok=True)

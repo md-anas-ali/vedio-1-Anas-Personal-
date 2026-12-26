@@ -67,6 +67,25 @@ class PipelineTest(unittest.TestCase):
         server.shutdown()
         server.server_close()
 
+    def test_voice_retries_then_switches_for_the_whole_video(self):
+        used = []
+
+        class Communicate:
+            def __init__(self, text, voice):
+                self.text, self.voice = text, voice
+
+            async def save(self, out):
+                used.append((self.text, self.voice))
+                if self.voice == "a" and self.text == "two":
+                    raise OSError("connection closed")
+
+        scenes = [{"narration": "one"}, {"narration": "two"}]
+        with mock.patch.dict(sys.modules, {"edge_tts": mock.Mock(Communicate=Communicate)}), \
+                mock.patch("time.sleep"):
+            plan.narrate(scenes, ["a", "b"], Path("."))
+        self.assertEqual(used.count(("two", "a")), len(plan.WAITS) + 1)
+        self.assertEqual(used[-2:], [("one", "b"), ("two", "b")])
+
     def test_song_timing_has_no_drift(self):
         scenes = [{"seconds": 3.0} for _ in range(7)]
         plan.fit(scenes, 47.3)
