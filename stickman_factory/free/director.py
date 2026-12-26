@@ -7,8 +7,8 @@ import random
 import time
 from pathlib import Path
 
-from ..story.llm import _http, _models, endpoints
 from .engine import POSES, render
+from .failover import first_success
 
 HISTORY = Path("stickman_factory/state/free_history.json")
 
@@ -53,23 +53,15 @@ def check(story, history):
 def ask(topic, history, out):
     prompt = PROMPT.format(topic=topic or "choose a fresh one", titles=[h["title"] for h in history[-30:]],
                            poses=", ".join(p for p in POSES if not p.startswith("walk_")))
-    errors = []
-    for name, base, key, prefs in endpoints():
-        try:
-            for model in _models(name, base, key, prefs):
-                try:
-                    reply = _http(f"{base}/chat/completions", key, {"model": model, "temperature": 1.0,
-                                  "messages": [{"role": "user", "content": prompt}]})["choices"][0]["message"]["content"]
-                    story = json.loads(reply[reply.find("{"): reply.rfind("}") + 1])
-                    check(story, history)
-                    story["seed"] = random.randrange(10 ** 8)
-                    render(story, out)  # a broken scene raises here and the next model is tried
-                    return story
-                except Exception as exc:
-                    errors.append(f"{name}/{model}: {str(exc)[:150]}")
-        except Exception as exc:
-            errors.append(f"{name}: {str(exc)[:150]}")
-    raise SystemExit("No video made. " + ("; ".join(errors[-5:]) or "Set GEMINI_API_KEY or GROQ_API_KEY."))
+
+    def use(reply):
+        story = json.loads(reply[reply.find("{"): reply.rfind("}") + 1])
+        check(story, history)
+        story["seed"] = random.randrange(10 ** 8)
+        render(story, out)  # a broken scene raises here and the next model is tried
+        return story
+
+    return first_success(prompt, use)
 
 
 def main():
