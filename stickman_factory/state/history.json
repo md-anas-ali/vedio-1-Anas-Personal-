@@ -1,6 +1,21 @@
 {
-  "recent_archetypes": [],
-  "recent_palettes": [],
-  "recent_topic_hashes": [],
-  "runs": []
+ "videos": [
+  {
+   "world": "dig",
+   "arc": "llm",
+   "sky": "dawwi-daymo-stora-nigfo-nigfo-nigwi-dawmo",
+   "title": "Never Draw Back – Comfort Grows Weak Roots",
+   "topic": "Never Draw Back – Comfort Grows Weak Roots",
+   "music": "cinematic",
+   "lines": [
+    "You stand at the tunnel entrance.",
+    "You dig the dirt with a shovel.",
+    "You watch the dirt crumble; your shovel slips.",
+    "You leave your shovel and sit by the dirt.",
+    "You see a crystal ahead and stand.",
+    "You grip your shovel and cut more dirt.",
+    "You reach the crystal cluster at the tunnel's end."
+   ]
+  }
+ ]
 }
