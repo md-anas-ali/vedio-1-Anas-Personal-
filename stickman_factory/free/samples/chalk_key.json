@@ -1,0 +1,140 @@
+{
+ "title": "Key",
+ "style": "chalk",
+ "scenes": [
+  {
+   "dur": 5,
+   "caption": "The answer often lands right at your feet.",
+   "bg": [
+    "#17352b",
+    "#0f241d"
+   ],
+   "objects": [
+    {
+     "type": "line",
+     "x": 540,
+     "y": 1400,
+     "points": [
+      [
+       -500,
+       0
+      ],
+      [
+       500,
+       0
+      ]
+     ],
+     "color": "#ffffff"
+    },
+    {
+     "type": "rect",
+     "x": 800,
+     "y": 1180,
+     "w": 280,
+     "h": 440,
+     "color": "#ffffff",
+     "width": 10
+    },
+    {
+     "type": "circle",
+     "x": 710,
+     "y": 1190,
+     "radius": 18,
+     "color": "#ffe066"
+    },
+    {
+     "type": "line",
+     "points": [
+      [
+       0,
+       0
+      ],
+      [
+       110,
+       0
+      ],
+      [
+       110,
+       40
+      ],
+      [
+       80,
+       40
+      ],
+      [
+       80,
+       0
+      ]
+     ],
+     "color": "#ffe066",
+     "width": 14,
+     "x": 500,
+     "y": 600,
+     "keys": [
+      {
+       "t": 0,
+       "y": 500,
+       "r": 0
+      },
+      {
+       "t": 2,
+       "y": 1390
+      },
+      {
+       "t": 3,
+       "x": 500,
+       "y": 1390
+      },
+      {
+       "t": 3.8,
+       "x": 600,
+       "y": 1180
+      }
+     ]
+    }
+   ],
+   "actors": [
+    {
+     "color": "#ffffff",
+     "size": 1.4,
+     "keys": [
+      {
+       "t": 0,
+       "x": 350,
+       "y": 1400,
+       "pose": "sit"
+      },
+      {
+       "t": 2.2,
+       "x": 400,
+       "y": 1400,
+       "pose": "crouch"
+      },
+      {
+       "t": 3,
+       "x": 470,
+       "y": 1400,
+       "pose": "reach"
+      }
+     ]
+    }
+   ],
+   "particles": {
+    "count": 50,
+    "color": "#ffffff",
+    "vy": 40,
+    "size": 3
+   },
+   "sfx": [
+    {
+     "t": 2,
+     "kind": "pop"
+    },
+    {
+     "t": 3.8,
+     "kind": "chime"
+    }
+   ]
+  }
+ ]
+}

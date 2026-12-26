@@ -1,0 +1,43 @@
+name: Free Scene Factory
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Topic in English (blank = AI chooses)"
+        type: string
+        required: false
+permissions:
+  contents: write
+jobs:
+  produce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    concurrency:
+      group: stickman-free
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core libegl1 libgl1 fluidsynth fluid-soundfont-gm
+      - run: pip install -r requirements.txt -r requirements-optional.txt
+      - name: Make video
+        env:
+          TOPIC: ${{ inputs.topic }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: python -m stickman_factory.free.director --topic "$TOPIC"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: free-video-${{ github.run_id }}
+          path: outputs/free/**
+      - name: Remember this story
+        run: |
+          [ -f stickman_factory/state/free_history.json ] || exit 0
+          git config user.name "stickman-factory-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add stickman_factory/state/free_history.json
+          git diff --staged --quiet || { git commit -m "chore: record free story [skip ci]"; git pull --rebase && git push; }

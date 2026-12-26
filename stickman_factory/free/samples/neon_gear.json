@@ -1,0 +1,133 @@
+{
+ "title": "Gear",
+ "style": "neon",
+ "scenes": [
+  {
+   "dur": 5,
+   "caption": "One stuck gear can stop a whole city.",
+   "bg": [
+    "#05010f",
+    "#1a0b3b"
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "zoom": 1.25,
+     "x": 560,
+     "y": 1150
+    },
+    {
+     "t": 5,
+     "zoom": 1
+    }
+   ],
+   "objects": [
+    {
+     "type": "line",
+     "x": 540,
+     "y": 1400,
+     "points": [
+      [
+       -540,
+       0
+      ],
+      [
+       540,
+       0
+      ]
+     ],
+     "color": "#7df9ff",
+     "width": 10
+    },
+    {
+     "type": "circle",
+     "x": 760,
+     "y": 1150,
+     "radius": 230,
+     "width": 16,
+     "color": "#ff4fd8"
+    },
+    {
+     "type": "circle",
+     "x": 760,
+     "y": 1150,
+     "radius": 70,
+     "width": 16,
+     "color": "#7df9ff"
+    },
+    {
+     "type": "line",
+     "x": 760,
+     "y": 1150,
+     "points": [
+      [
+       -230,
+       0
+      ],
+      [
+       230,
+       0
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       -230
+      ],
+      [
+       0,
+       230
+      ]
+     ],
+     "color": "#ff4fd8",
+     "keys": [
+      {
+       "t": 0,
+       "r": 0
+      },
+      {
+       "t": 2,
+       "r": 0
+      },
+      {
+       "t": 5,
+       "r": 220
+      }
+     ]
+    }
+   ],
+   "actors": [
+    {
+     "color": "#ffffff",
+     "size": 1.4,
+     "keys": [
+      {
+       "t": 0,
+       "x": 120,
+       "y": 1400,
+       "pose": "walk"
+      },
+      {
+       "t": 2,
+       "x": 430,
+       "y": 1400,
+       "pose": "push"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "t": 2,
+     "kind": "hit"
+    },
+    {
+     "t": 4,
+     "kind": "chime"
+    }
+   ]
+  }
+ ]
+}

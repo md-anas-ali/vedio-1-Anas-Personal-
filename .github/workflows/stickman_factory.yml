@@ -1,152 +1,156 @@
-name: Stickman Motivational Factory
-run-name: "video ${{ inputs.request_id || github.run_id }}"
+name: Stickman Video Factory
 
 on:
   workflow_dispatch:
     inputs:
-      request_id:
-        description: "Same id again = resume from checkpoint (letters, numbers, -)"
+      topic:
+        description: "Topic (blank = the factory chooses)"
         required: false
         type: string
-      theme_hint:
-        description: "Optional theme hint (leave blank for autonomous Idea Mixer)"
-        required: false
-        type: string
-      archetype_override:
-        description: "Optional archetype (auto | climb | split_level | switch_dilemma | cross_section | duel | bridge_crowd)"
-        required: false
-        default: "auto"
-        type: string
+      language:
+        type: choice
+        options: [bn, en]
+        default: bn
+      count:
+        description: "Number of videos (1-5)"
+        type: choice
+        options: ["1", "2", "3", "5"]
+        default: "1"
+      music:
+        description: "Music style (auto rotates)"
+        type: choice
+        options: [auto, beat, cinematic, own]
+        default: auto
+      voice:
+        description: "Voiceover"
+        type: choice
+        options: ["on", "off"]
+        default: "off"
+      quality:
+        description: "Animation quality (high is about 2-3x slower)"
+        type: choice
+        options: [standard, high]
+        default: standard
+      art:
+        description: "Art detail"
+        type: choice
+        options: [rich, flat]
+        default: rich
+      extras:
+        description: "Use optional add-on software"
+        type: boolean
+        default: true
+  push:
+    paths: ["stickman_factory/**", "tests/**", "requirements.txt", "requirements-optional.txt", ".github/workflows/stickman_factory.yml"]
+  # Uncomment for one automatic video every day (03:00 UTC = 09:00 Bangladesh):
+  # schedule:
+  #   - cron: "0 3 * * *"
 
 permissions:
   contents: write
 
-concurrency:
-  group: stickman-factory-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
-  produce:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    env:
-      FREELLMAPI_REF: dc8228cd45f498ffe37f20920af480207cc3745e
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - name: Set job id
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - name: Install system tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core espeak-ng libegl1 libgl1
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q
+
+  trial:
+    name: trial render (${{ matrix.topic }})
+    if: github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        topic: ["শৃঙ্খলা", "ব্যর্থতার পর ফিরে আসা", "একা পথ চলা"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core espeak-ng libegl1 libgl1
+      - run: pip install -r requirements.txt
+      - name: Render and QA
         env:
-          RAW_ID: ${{ inputs.request_id }}
-        run: |
-          ID=$(printf '%s' "$RAW_ID" | tr -cd 'A-Za-z0-9-' | cut -c1-40)
-          echo "JOB_ID=${ID:-$GITHUB_RUN_ID}" >> "$GITHUB_ENV"
-          echo "CKPT_TAG=ckpt-${ID:-$GITHUB_RUN_ID}" >> "$GITHUB_ENV"
-
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: "pip"
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Cache FreeLLMAPI build
-        id: freellm-cache
-        uses: actions/cache@v4
-        with:
-          path: freellmapi
-          key: freellmapi-v2-${{ runner.os }}-node22-${{ env.FREELLMAPI_REF }}
-
-      - name: Restore FreeLLMAPI from Release cache
-        if: steps.freellm-cache.outputs.cache-hit != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release download deps-cache -p "freellmapi-$FREELLMAPI_REF.tar.gz" -O /tmp/f.tar.gz; then
-            tar -xzf /tmp/f.tar.gz
-          fi
-
-      - name: Build FreeLLMAPI (pinned v0.16.72)
-        if: steps.freellm-cache.outputs.cache-hit != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ -f freellmapi/server/dist/index.js ]; then echo "restored from Release"; exit 0; fi
-          git init -q freellmapi
-          cd freellmapi
-          git fetch -q --depth 1 https://github.com/tashfeenahmed/freellmapi.git "$FREELLMAPI_REF"
-          git checkout -q FETCH_HEAD
-          npm ci --no-audit --no-fund
-          npm run build:server
-          cd ..
-          tar -czf "/tmp/freellmapi-$FREELLMAPI_REF.tar.gz" freellmapi
-          gh release view deps-cache >/dev/null 2>&1 || gh release create deps-cache --prerelease --title deps-cache --notes cache || true
-          gh release upload deps-cache "/tmp/freellmapi-$FREELLMAPI_REF.tar.gz" --clobber || true
-
-      - name: Install FFmpeg and Pillow
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
-      - name: Install browser (Crawl4AI + Chromium)
-        if: ${{ vars.BROWSER != 'off' }}
-        run: |
-          pip install "crawl4ai==0.9.7"
-          python -m playwright install --with-deps chromium
-
-      - name: Run isolated Stickman Factory pipeline
-        env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
-          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
-          LLM_MODEL: ${{ vars.LLM_MODEL }}
-          RESEARCH_URL: ${{ vars.RESEARCH_URL }}
-          BROWSER: ${{ vars.BROWSER }}
-          BOOSTER: ${{ vars.BOOSTER }}
-          REDIS_URL: ${{ secrets.REDIS_URL }}
-          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
-          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
-          LANGFUSE_HOST: ${{ secrets.LANGFUSE_HOST }}
-          FACTORY_ROOT: stickman_factory
-          GH_TOKEN: ${{ github.token }}
-          THEME_HINT: ${{ inputs.theme_hint }}
-          ARCHETYPE_OVERRIDE: ${{ inputs.archetype_override }}
-        run: |
-          python scripts/run_with_gateway.py
-
-      - name: Publish video to Release, then clear checkpoint
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          DIR=$(dirname "$(ls stickman_factory/outputs/*/final.mp4 | head -1)")
-          gh release view "video-$JOB_ID" >/dev/null 2>&1 || gh release create "video-$JOB_ID" --title "video-$JOB_ID" --notes "Run $GITHUB_RUN_ID"
-          gh release upload "video-$JOB_ID" "$DIR/final.mp4" "$DIR/scene.json" "$DIR/qa_report.json" --clobber
-          gh release delete "$CKPT_TAG" --yes --cleanup-tag || true
-
-      - name: Upload video artifact
-        uses: actions/upload-artifact@v4
+          TOPIC: ${{ matrix.topic }}
+          USE_LLM: "off"
+          TTS: "off"
+        run: python -m stickman_factory.cli --history /tmp/history.json
+      - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: stickman-short-${{ github.run_id }}
-          path: stickman_factory/outputs/**/final.mp4
-          retention-days: 14
+          name: trial-${{ strategy.job-index }}
+          path: outputs/**
 
-      - name: Commit history and scene ledger (isolated state only)
+  produce:
+    if: github.event_name != 'push'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    concurrency:
+      group: stickman-produce
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core espeak-ng libegl1 libgl1
+      - run: pip install -r requirements.txt
+      - name: Optional add-ons (a failure here does not stop the video)
+        if: github.event_name == 'schedule' || inputs.extras
+        continue-on-error: true
         run: |
+          sudo apt-get install -y -qq fluidsynth fluid-soundfont-gm
+          pip install -r requirements-optional.txt
+      - name: Make videos
+        env:
+          MUSIC_STYLE: ${{ inputs.music }}
+          USE_EXTRAS: ${{ (github.event_name == 'schedule' || inputs.extras) && 'on' || 'off' }}
+          QUALITY: ${{ inputs.quality }}
+          ART_STYLE: ${{ inputs.art }}
+          TOPIC: ${{ inputs.topic }}
+          VIDEO_LANG: ${{ inputs.language }}
+          COUNT: ${{ inputs.count }}
+          TTS: ${{ inputs.voice == 'on' && 'auto' || 'off' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+        run: python -m stickman_factory.cli
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: videos-${{ github.run_id }}
+          path: outputs/**
+      - name: Publish to a Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="video-$GITHUB_RUN_ID"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "Run $GITHUB_RUN_ID"
+          for d in outputs/*/; do
+            id=$(basename "$d")
+            cp "$d/final.mp4" "/tmp/$id.mp4"
+            cp "$d/story.json" "/tmp/$id.story.json"
+            gh release upload "$TAG" "/tmp/$id.mp4" "/tmp/$id.story.json" --clobber
+          done
+      - name: Remember these stories (anti-repetition)
+        if: always()
+        run: |
+          [ -f stickman_factory/state/history.json ] || exit 0
           git config user.name "stickman-factory-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add stickman_factory/state/history.json stickman_factory/outputs/*/scene.json stickman_factory/outputs/*/qa_report.json || true
-          if ! git diff --staged --quiet; then
-            git commit -m "chore(stickman-factory): record run ${{ github.run_id }}"
-            git pull --rebase && git push
-          fi
+          git add stickman_factory/state/history.json
+          git diff --staged --quiet || { git commit -m "chore: record stories [skip ci]"; git pull --rebase && git push; }
