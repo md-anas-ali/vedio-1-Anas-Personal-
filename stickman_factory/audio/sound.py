@@ -10,6 +10,8 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, fftconvolve, sosfilt
 
+from ..render.rig import TEMPO
+
 SR = 48000
 
 
@@ -155,27 +157,27 @@ def sfx(beats, actions, seed, total):
             _add(mix, s - 0.3, sweep.astype(np.float32), 0.11)
         if act in ("walk", "run", "push", "carry") and not (act == "walk" and abs(b["p1"] - b["p0"]) < .01):
             rate = {"walk": 5.6, "run": 10.5, "push": 4.2, "carry": 4.6}[act]
-            x, k = math.pi / rate, 0
+            x, k = math.pi / rate / TEMPO, 0
             while x < d:
                 _add(mix, s + x, step(), 0.22, 0.2 if k % 2 else -0.2)
-                x += math.pi / rate
+                x += math.pi / rate / TEMPO
                 k += 1
         if act in ("hammer", "dig"):
-            x = 0.8 / 1.25
+            x = 0.8 / 1.25 / TEMPO
             while x < d:
                 _add(mix, s + x, thud(75), 0.45)
                 _add(mix, s + x, clink(), 0.22)
-                x += 1 / 1.25
+                x += 1 / 1.25 / TEMPO
         if act == "climb":
-            x = 0.34
+            x = 0.34 / TEMPO
             while x < d:
                 _add(mix, s + x, step(), 0.3)
-                x += math.pi / 4.6
+                x += math.pi / 4.6 / TEMPO
         if act == "row":
-            x = 0.4
+            x = 0.4 / TEMPO
             while x < d:
                 _add(mix, s + x, splash(), 0.14)
-                x += math.tau / 3.6
+                x += math.tau / 3.6 / TEMPO
         if act == "fall":
             _add(mix, s + 0.05, thud(45), 0.85)
         if b["role"] == "insight":

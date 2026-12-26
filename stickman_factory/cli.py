@@ -19,7 +19,7 @@ from .story.llm import endpoints, llm_story
 from .story.memory import History
 from .story.writer import builtin_story, finish
 
-MIN_BEAT = {"intro": 4.4, "work": 5.2, "fail": 4.2, "despair": 4.6, "insight": 4.4, "push": 5.4, "triumph": 6.0}
+MIN_BEAT = {"intro": 2.4, "work": 2.6, "fail": 2.2, "despair": 2.4, "insight": 2.4, "push": 2.6, "triumph": 3.2}
 
 
 def a_tts_on(tts: str) -> bool:
@@ -57,7 +57,7 @@ def make(topic: str, lang: str, seed: int, out_root: Path, history: History, use
     for b, clip in zip(story["beats"], clips):
         spoken = len(clip) / voice.SR
         b["voice_dur"] = round(spoken, 2)
-        length = max(MIN_BEAT[b["role"]], spoken + 1.1)
+        length = max(MIN_BEAT[b["role"]], spoken + 0.45)
         b["start"], b["end"] = round(at * 30) / 30, round((at + length) * 30) / 30
         at = b["end"]
 

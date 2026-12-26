@@ -85,6 +85,9 @@ def pose(action: str, t: float) -> dict:
     return p
 
 
+TEMPO = 1.45  # animation speed: poses, hits and footsteps all follow it
+
+
 def blend(a: dict, b: dict, k: float) -> dict:
     out = {}
     for key, vb in b.items():

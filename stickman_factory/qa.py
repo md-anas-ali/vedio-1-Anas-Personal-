@@ -24,7 +24,7 @@ def check(mp4: Path, story: dict) -> dict:
     checks = {
         "size_1080x1920": (v["width"], v["height"]) == (1080, 1920),
         "fps_30": v["r_frame_rate"] == "30/1",
-        "duration_20_75s": 20 <= dur <= 75,
+        "duration_14_75s": 14 <= dur <= 75,
         "has_audio": a is not None,
         "av_in_sync": a is not None and abs(float(a["duration"]) - float(v["duration"])) < 0.15,
         "loudness_-16_to_-12": -16 <= lufs <= -12,

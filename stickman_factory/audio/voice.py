@@ -23,7 +23,7 @@ def _edge(text, voice, out: Path):
     import edge_tts
 
     async def run():
-        await edge_tts.Communicate(text, voice, rate="-6%").save(str(out))
+        await edge_tts.Communicate(text, voice, rate="+12%").save(str(out))
 
     asyncio.run(asyncio.wait_for(run(), 60))
 
@@ -53,7 +53,7 @@ def speak(lines: list, lang: str, seed: int, folder: Path, mode: str = "auto") -
         clips = []
         for i, text in enumerate(lines):
             f = folder / f"line{i:02d}.wav"
-            subprocess.run(["espeak-ng", "-v", lang, "-s", "135", "-p", "38", "-w", str(f), text], check=True)
+            subprocess.run(["espeak-ng", "-v", lang, "-s", "165", "-p", "38", "-w", str(f), text], check=True)
             clips.append(decode(f))
         return clips, "espeak-ng"
     return [np.zeros(0, np.float32) for _ in lines], "none"

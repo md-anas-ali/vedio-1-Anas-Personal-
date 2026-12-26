@@ -59,11 +59,11 @@ class Renderer:
         prev = self.beats[i - 1] if i else b
         local = max(0.0, t - b["start"])
         dur = b["end"] - b["start"]
-        k = smooth(local / 0.9) if i else 1.0
+        k = smooth(local / 0.45) if i else 1.0
         u = smooth(min(1.0, local / (dur * 0.92)))
         p = lerp(b["p0"], b["p1"], u)
         if i and abs(prev["p1"] - b["p0"]) > 0.02:  # visible slide back / flashback
-            p = lerp(prev["p1"], p, smooth(local / 0.7))
+            p = lerp(prev["p1"], p, smooth(local / 0.4))
         return i, b, prev, local, k, p
 
     def _camera(self, b, hero, p, local, action):
@@ -79,10 +79,10 @@ class Renderer:
         i, b, prev, local, k, p = self._state(t)
         action = self.world.actions[b["role"]]
         prev_action = self.world.actions[prev["role"]]
-        pose = self.world.adjust_pose(rig.pose(action, local), action)
-        if i and local < 0.45:
-            old = self.world.adjust_pose(rig.pose(prev_action, t - prev["start"]), prev_action)
-            merged = rig.blend(old, pose, smooth(local / 0.45))
+        pose = self.world.adjust_pose(rig.pose(action, local * rig.TEMPO), action)
+        if i and local < 0.25:
+            old = self.world.adjust_pose(rig.pose(prev_action, (t - prev["start"]) * rig.TEMPO), prev_action)
+            merged = rig.blend(old, pose, smooth(local / 0.25))
             if "tool" in pose:
                 merged["tool"] = pose["tool"]
             pose = merged
@@ -90,13 +90,13 @@ class Renderer:
         storm = lerp(prev["storm"], b["storm"], k)
         glory = lerp(prev["glory"], b["glory"], smooth(local / 2.0))
         look = time_look(prev["time"], b["time"], k, self.hue_shift)
-        ctx = dict(action=action, role=b["role"], local=local, storm=storm, glory=glory,
+        ctx = dict(action=action, role=b["role"], local=local * rig.TEMPO, storm=storm, glory=glory,
                    wind=storm if b["weather"] in ("wind", "rain") else 0.1,
                    snow=1.0 if b["weather"] == "snow" else 0.0, pose=pose)
 
         x, y, face = self.world.hero(p, action, t)
         if action == "walk" and abs(b["p1"] - b["p0"]) < 0.01:
-            pose = self.world.adjust_pose(rig.pose("idle", local), "idle")
+            pose = self.world.adjust_pose(rig.pose("idle", local * rig.TEMPO), "idle")
             ctx["pose"] = pose
         if self.follow:
             pose = self.follow.apply(pose, dt)
@@ -104,14 +104,14 @@ class Renderer:
         target = self._camera(b, (x, y), p, local, action)
         if self.cam is None:
             self.cam = target
-        ease = 1 - math.exp(-dt * 2.6)
+        ease = 1 - math.exp(-dt * 4.5)
         self.cam = [c + (g - c) * ease for c, g in zip(self.cam, target)]
         cx, cy, zoom = self.cam
 
         shake = 0.0
         if action == "fall" and local < 0.9:
             shake = (0.9 - local) * 26
-        elif action in ("hammer", "dig") and (local * 1.25) % 1.0 > 0.8:
+        elif action in ("hammer", "dig") and (local * rig.TEMPO * 1.25) % 1.0 > 0.8:
             shake = 7.0
         sx, sy = math.sin(t * 61) * shake, math.cos(t * 47) * shake
 
@@ -172,7 +172,7 @@ class Renderer:
         if action == "fall" and once("fall", i):
             self.debris.burst(x, y - 20, floor(x, y), 14, stone, 620, 11)
         if action in ("hammer", "dig"):
-            hit = int(local * 1.25 - 0.8 + 1)
+            hit = int(local * rig.TEMPO * 1.25 - 0.8 + 1)
             if hit > 0 and once("hit", (i, hit)):
                 hx = self.world.X if world == "wall" else self.world._face(p)
                 colors = [(150, 98, 118), (182, 122, 126)] if world == "wall" else [(120, 84, 80), (150, 110, 96)]
@@ -188,7 +188,7 @@ class Renderer:
         if mode == "leave":
             ox, face = x - 210 - local * 120, -1
         act = {"work": "idle", "sit": "despair", "leave": "walk", "watch": "think"}[mode]
-        rig.draw_stickman(canvas, ox, y, rig.pose(act, t), face, 0.93,
+        rig.draw_stickman(canvas, ox, y, rig.pose(act, t * rig.TEMPO), face, 0.93,
                           body=(154, 150, 176), shade=(112, 108, 140), rim=(190, 190, 215))
 
     def _grade(self, canvas, t, b, local, glory):
@@ -205,12 +205,12 @@ class Renderer:
             canvas.drawColor(rgb((0, 0, 0), (t - (self.duration - 0.6)) / 0.6 * 0.85))
 
     def _captions(self, canvas, b, local):
-        a = smooth(local / 0.3) * smooth((b["end"] - b["start"] - local) / 0.2)
+        a = smooth(local / 0.15) * smooth((b["end"] - b["start"] - local) / 0.2)
         if b.get("label"):
             self.text.draw(canvas, b["label"], 250, 58, (255, 255, 255), a, spacing_box=True)
         if b.get("line"):
-            voice = b.get("voice_dur") or (b["end"] - b["start"]) * 0.85
-            self.text.draw_caption(canvas, b["line"], 1520 + (1 - smooth(local / 0.35)) * 24, 66,
+            voice = b.get("voice_dur") or (b["end"] - b["start"]) * 0.65
+            self.text.draw_caption(canvas, b["line"], 1520 + (1 - smooth(local / 0.18)) * 24, 66,
                                    self.accent, a, min(1.0, max(0.0, local - 0.15) / voice))
         if b.get("title"):
             self.text.draw(canvas, b["title"], 520, 100, (255, 255, 255), a, max_width=900)

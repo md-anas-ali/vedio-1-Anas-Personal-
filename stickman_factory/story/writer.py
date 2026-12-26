@@ -19,19 +19,16 @@ ARCS = {
              ("work", .14, .58, "wide", "day100"), ("insight", .58, .58, "close", ""), ("push", .58, .9, "medium", ""),
              ("triumph", .9, 1, "wide", "day365")],
     "contrast": [("intro", -.14, 0, "wide", ""), ("work", 0, .35, "wide", ""), ("fail", .35, .2, "wide", ""),
-                 ("despair", .2, .2, "wide", "quit"), ("push", .2, .7, "medium", ""), ("push", .7, .9, "close", ""),
+                 ("despair", .2, .2, "wide", "quit"), ("insight", .2, .2, "close", ""), ("push", .2, .7, "medium", ""), ("push", .7, .9, "close", ""),
                  ("triumph", .9, 1, "wide", "")],
     "quiet": [("despair", .1, .1, "close", ""), ("insight", .1, .1, "medium", ""), ("work", .1, .4, "wide", ""),
               ("work", .4, .66, "medium", ""), ("push", .66, .9, "close", ""), ("triumph", .9, 1, "wide", "")],
 }
-# mood -> (time choices, storm, weathers)
-MOOD = {"intro": (["dawn", "day", "dusk"], .15, ["motes", "wind", "fog"]),
-        "work": (["day", "dawn", "dusk", "golden"], .25, ["motes", "wind", "fog"]),
-        "fail": (["storm"], 1.0, ["rain", "wind", "snow"]),
-        "despair": (["night", "storm"], .75, ["rain", "snow", "fog"]),
-        "insight": (["night", "dusk"], .2, ["motes", "embers", "fog"]),
-        "push": (["dusk", "dawn", "storm"], .55, ["wind", "embers", "rain", "snow"]),
-        "triumph": (["golden", "dawn"], 0.0, ["motes", "embers"])}
+# role -> (time of day, storm strength, calm weathers). Fixed times keep one story: day, storm, night, sunrise.
+MOOD = {"intro": ("dawn", .15, ["motes", "wind"]), "work": ("day", .25, ["motes", "wind"]),
+        "fail": ("storm", 1.0, []), "despair": ("night", .4, ["fog", "motes"]),
+        "insight": ("night", .2, ["motes", "fog"]), "push": ("dusk", .45, ["wind"]),
+        "triumph": ("dawn", 0.0, ["motes"])}
 TOPIC_WORLD = {"climb": ["পাহাড়", "চূড়া", "সাফল্য", "success", "mountain", "goal", "লক্ষ্য"],
                "boulder": ["দায়িত্ব", "চাপ", "বোঝা", "discipline", "pressure", "burden", "শৃঙ্খলা", "পরিশ্রম"],
                "wall": ["বাধা", "ভয়", "fear", "limit", "barrier", "break", "আত্মবিশ্বাস", "confidence"],
@@ -52,18 +49,20 @@ def _match(topic: str, table: dict) -> str:
     return ""
 
 
-def direction(rng: random.Random, history: History, roles: list) -> tuple[list, str]:
+def direction(rng: random.Random, history: History, roles: list, world: str = "") -> tuple[list, str]:
     """Time of day, weather and intensity per beat. Returns (moods, sky signature)."""
-    moods, prev = [], None
+    moods, night = [], False
+    bad = rng.choice(["rain", "snow"]) if world == "climb" else "rain"  # one kind of storm per video
     for role in roles:
-        times, storm, weathers = MOOD[role]
-        time = rng.choice([x for x in times if x != prev] or times)
-        weather = rng.choice(weathers)
-        if role == "triumph":
-            time = history.pick(rng, "sky_end", times)
+        time, storm, calm = MOOD[role]
+        if role == "push" and night:
+            time = "night"  # no jumping back to evening after night has fallen
+        if role in ("intro", "work"):
+            night = False  # a new day (flashback or later date)
+        night = night or time == "night"
+        weather = bad if role == "fail" else rng.choice(calm)
         moods.append(dict(time=time, weather=weather, storm=storm if weather in ("rain", "wind") or storm >= .5 else storm * .5,
                           glory=1.0 if role == "triumph" else (0.25 if role == "push" else 0.0)))
-        prev = time
     return moods, "-".join(m["time"][:3] + m["weather"][:2] for m in moods)
 
 
@@ -104,7 +103,7 @@ def builtin_story(topic: str, lang: str, seed: int, history: History) -> dict:
 def finish(story: dict, history: History) -> dict:
     """Adds direction (sky/weather), contrast figure and title card to a story from either writer."""
     rng = random.Random(story["seed"] + 1)
-    moods, sky = direction(rng, history, [b["role"] for b in story["beats"]])
+    moods, sky = direction(rng, history, [b["role"] for b in story["beats"]], story["world"])
     for b, m in zip(story["beats"], moods):
         b.update(m)
     if story["arc"] == "contrast":

@@ -70,6 +70,13 @@ def validate(data: dict) -> list:
             raise ValueError("line must be 4-90 characters")
         p1 = max(0.0, min(1.0, float(b.get("progress", 0))))
         p0 = (-0.14 if role == "intro" else p1) if p is None else p
+        if p is not None:  # the picture must agree with the role
+            if role in ("despair", "insight"):
+                p1 = p0
+            elif role == "fail":
+                p1 = min(p1, max(0.0, p0 - 0.15))
+            elif role in ("work", "push"):
+                p1 = max(p1, min(1.0, p0 + 0.15))
         if role == "intro":
             p0, p1 = -0.14, 0.0
         shot = b.get("shot") if b.get("shot") in ("wide", "medium", "close") else "medium"
@@ -92,7 +99,10 @@ def llm_story(topic: str, lang: str, seed: int, history) -> dict:
         "Write 6 to 8 beats. role is one of intro, work, fail, despair, insight, push, triumph. The order is free "
         "(you may open on a failure), but the last beat is triumph. progress (0 to 1) is how far the task is at the END of the beat; "
         "failure lowers it. shot is wide, medium or close. line is one spoken sentence under 70 characters, concrete and original, "
-        "and it must match what the stickman is doing. label is a short optional time stamp like 'Day 30'.\n"
+        "and it must match what the stickman is doing. "
+        "Common sense: each line follows from the one before (cause, then effect), as one story about one person. "
+        "Use one form of address throughout. Mention only things visible in the chosen world. "
+        "Before triumph there must be effort, and after despair show why he gets up. label is a short optional time stamp like 'Day 30'.\n"
         f"Do not reuse these earlier titles: {json.dumps(recent, ensure_ascii=False)}\n"
         'Reply with JSON only: {"title":"","world":"","beats":[{"role":"","progress":0,"shot":"","line":"","label":""}]}')
     errors = []

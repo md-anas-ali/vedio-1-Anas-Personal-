@@ -184,10 +184,14 @@ class Boulder(World):
         rays(canvas, 640, -650, t, ctx["glory"])
         terrain(canvas, self.path, self.seed)
         tufts(canvas, self.path, self.seed, t, ctx["wind"])
-        flag(canvas, 700, -470, t, self.accent)
-        grove(canvas, [(-560, 8, 1.05), (840, -470, .9)], self.seed, p, t, ctx)
+        flag(canvas, 530, -470, t, self.accent)
+        grove(canvas, [(-560, 8, 1.05), (930, -470, .9)], self.seed, p, t, ctx)
         x, y = self._rock(p, t, ctx)
         ang = x / self.R
+        if ctx["action"] != "push" and x < 470:  # wedge on the downhill side
+            wx = x - self.R * 0.55
+            outlined(canvas, poly([(wx - 60, self._ground(wx - 60)), (wx, self._ground(wx) - 52),
+                                   (wx + 30, self._ground(wx + 30))]), rgb((150, 112, 84)), 6)
         pts = []
         for i in range(14):
             a = ang + i * math.tau / 14
