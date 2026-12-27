@@ -1,0 +1,152 @@
+name: Parable Factory (Antigravity)
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Topic (blank = AI chooses)"
+        type: string
+        required: false
+      language:
+        description: "Narration and on-screen text"
+        type: choice
+        options: [bn, en]
+        default: bn
+      test_only:
+        description: "Draw ONE picture and stop (check cost and quality first)"
+        type: boolean
+        default: true
+      max_images:
+        description: "Stop before drawing if the plan needs more pictures than this"
+        type: string
+        default: "40"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parable-factory
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: 1. Plan and voice
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core libraqm0
+      - run: pip install -r requirements.txt
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Build FreeLLMAPI gateway
+        continue-on-error: true
+        run: |
+          git init -q "$RUNNER_TEMP/freellmapi" && cd "$RUNNER_TEMP/freellmapi"
+          git fetch -q --depth 1 https://github.com/tashfeenahmed/freellmapi cba628f2630a9e99775bc6240f0ef9c7b7cda969
+          git checkout -q FETCH_HEAD
+          npm ci --no-audit --no-fund
+          npm run build -w server
+      - name: Story, scenes, timing
+        env:
+          TOPIC: ${{ inputs.topic }}
+          VIDEO_LANG: ${{ inputs.language }}
+          AUDIO_MODE: auto
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          FREELLM_EXTRA_JSON: ${{ secrets.FREELLM_EXTRA_JSON }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          FREELLMAPI_DIR: ${{ runner.temp }}/freellmapi
+        run: |
+          python scripts/run_with_gateway.py
+          python -m parable_factory jobs
+      - uses: actions/upload-artifact@v4
+        with: {name: plan, path: outputs/run, if-no-files-found: error}
+      - name: Remember this story
+        if: ${{ !inputs.test_only }}
+        run: |
+          git config user.name "parable-factory-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add state/history.json
+          git diff --staged --quiet || { git commit -m "chore: record story [skip ci]"; git pull --rebase && git push; }
+
+  video:
+    name: 2. Antigravity draws, then MP4
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core libraqm0
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: {name: plan, path: outputs/run}
+      - name: Install Antigravity CLI
+        run: |
+          curl -fsSL https://antigravity.google/cli/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          mkdir -p "$HOME/.gemini/antigravity-cli"
+          echo '{"modelProvider": "gemini"}' > "$HOME/.gemini/antigravity-cli/settings.json"
+      - name: Draw the pictures
+        env:
+          KEYS: ${{ secrets.AGY_GEMINI_API_KEY }}
+          LIMIT: ${{ inputs.test_only && '1' || '0' }}
+          MAX_IMAGES: ${{ inputs.max_images }}
+        run: |
+          export GEMINI_API_KEY="$(printf '%s' "$KEYS" | tr -d '[:space:]')"
+          [ -n "$GEMINI_API_KEY" ] || { echo "::error::add the AGY_GEMINI_API_KEY secret"; exit 1; }
+          unset KEYS
+          agy --version
+          python scripts/agy_draw.py --limit "$LIMIT" --max-images "$MAX_IMAGES"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: pictures, path: outputs/run/frames, if-no-files-found: ignore}
+      - if: ${{ !inputs.test_only }}
+        uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Build FreeLLMAPI gateway
+        if: ${{ !inputs.test_only }}
+        continue-on-error: true
+        run: |
+          git init -q "$RUNNER_TEMP/freellmapi" && cd "$RUNNER_TEMP/freellmapi"
+          git fetch -q --depth 1 https://github.com/tashfeenahmed/freellmapi cba628f2630a9e99775bc6240f0ef9c7b7cda969
+          git checkout -q FETCH_HEAD
+          npm ci --no-audit --no-fund
+          npm run build -w server
+      - name: Frames to code to video
+        if: ${{ !inputs.test_only }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          FREELLM_EXTRA_JSON: ${{ secrets.FREELLM_EXTRA_JSON }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          FREELLMAPI_DIR: ${{ runner.temp }}/freellmapi
+        run: |
+          python -m parable_factory check
+          python scripts/run_with_gateway.py python -m parable_factory code
+          python -m parable_factory assemble
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.test_only }}
+        with:
+          name: parable-video-${{ github.run_id }}
+          path: |
+            outputs/run/final.mp4
+            outputs/run/plan.json

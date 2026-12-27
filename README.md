@@ -13,6 +13,13 @@ Run: Actions -> "Parable Factory (AI + Colab GPU)" -> Run workflow.
 
 ভিডিও পাবেন `outputs/run/final.mp4`। ছবির কোটা শেষ হলে পরে "আগের ভিডিওটা শেষ করো" লিখুন।
 
+## GitHub Actions-এ Antigravity (পরীক্ষামূলক)
+1. Secrets-এ `AGY_GEMINI_API_KEY` দিন: billing চালু আছে এমন একটি AI Studio key। API দিয়ে ছবি বানানো ফ্রি নয়।
+2. Actions -> "Parable Factory (Antigravity)" -> Run workflow। প্রথমে `test_only` টিক রাখুন: মাত্র ১টি ছবি হবে।
+3. `pictures` artifact-এর ছবি ও AI Studio-র খরচ দেখে ঠিক লাগলে `test_only` তুলে আবার চালান।
+
+`test_only` তুলে চালালে নতুন গল্প থেকে শুরু হয়। API key দিয়ে `agy` ছবি বানাতে পারে কি না এখনো যাচাই হয়নি।
+
 ## Secrets (Settings -> Secrets and variables -> Actions)
 | Name | কী |
 |---|---|
