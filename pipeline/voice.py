@@ -10,6 +10,8 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+from .scene import load
+
 RATE, FPS, PAD = 24000, 30, 0.3
 # Model revisions are pinned so a run never picks up changed files.
 KOKORO_REPO, KOKORO_REV = "hexgrad/Kokoro-82M", "f3ff3571791e39611d31c381e3a41a3af07b4987"
@@ -80,7 +82,7 @@ def align(text: str, heard: list, seconds: float) -> list:
 
 
 def make(out: Path) -> None:
-    lines = json.loads((out / "script.json").read_text(encoding="utf-8"))["lines"]
+    lines = [s["line"] for s in load((out / "scene.json").read_text(encoding="utf-8"))["scenes"]]
     is_fake = os.getenv("FAKE_VOICE") == "1"
     speak = fake if is_fake else kokoro()
     speed = 1.0

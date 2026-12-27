@@ -1,0 +1,927 @@
+{
+ "version": 2,
+ "title": "Why the Moon Makes You Jump",
+ "objects": {
+  "earth": {
+   "parts": [
+    {
+     "type": "circle",
+     "x": 0,
+     "y": 0,
+     "r": 110,
+     "fill": "#3a86ff",
+     "glow": 40
+    },
+    {
+     "type": "path",
+     "d": "M -70 -40 Q -20 -90 30 -55 Q 10 -10 -40 -5 Z",
+     "fill": "#5cc46a"
+    },
+    {
+     "type": "path",
+     "d": "M 0 20 Q 70 0 75 50 Q 30 90 10 60 Z",
+     "fill": "#5cc46a"
+    }
+   ]
+  },
+  "lander": {
+   "parts": [
+    {
+     "type": "line",
+     "x1": -120,
+     "y1": 0,
+     "x2": -60,
+     "y2": -120,
+     "stroke": "#c9ced8",
+     "width": 14
+    },
+    {
+     "type": "line",
+     "x1": 120,
+     "y1": 0,
+     "x2": 60,
+     "y2": -120,
+     "stroke": "#c9ced8",
+     "width": 14
+    },
+    {
+     "type": "rect",
+     "x": -95,
+     "y": -230,
+     "w": 190,
+     "h": 130,
+     "fill": "#d9a441",
+     "r": 18
+    },
+    {
+     "type": "poly",
+     "points": [
+      [
+       -60,
+       -230
+      ],
+      [
+       -35,
+       -300
+      ],
+      [
+       35,
+       -300
+      ],
+      [
+       60,
+       -230
+      ]
+     ],
+     "fill": "#c9ced8"
+    },
+    {
+     "type": "circle",
+     "x": 0,
+     "y": -170,
+     "r": 32,
+     "fill": "#9fe3ff"
+    },
+    {
+     "type": "line",
+     "x1": 0,
+     "y1": -300,
+     "x2": 0,
+     "y2": -350,
+     "stroke": "#c9ced8",
+     "width": 6
+    },
+    {
+     "type": "circle",
+     "x": 0,
+     "y": -356,
+     "r": 10,
+     "fill": "#ff5a5f",
+     "anim": {
+      "type": "blink",
+      "speed": 1.2
+     }
+    }
+   ]
+  },
+  "crater": {
+   "parts": [
+    {
+     "type": "ellipse",
+     "x": 0,
+     "y": 0,
+     "w": 240,
+     "h": 52,
+     "fill": "#6f7280"
+    },
+    {
+     "type": "ellipse",
+     "x": 0,
+     "y": 6,
+     "w": 190,
+     "h": 32,
+     "fill": "#585b68"
+    }
+   ]
+  },
+  "rock": {
+   "parts": [
+    {
+     "type": "poly",
+     "points": [
+      [
+       -55,
+       0
+      ],
+      [
+       -60,
+       -45
+      ],
+      [
+       -15,
+       -80
+      ],
+      [
+       45,
+       -62
+      ],
+      [
+       60,
+       0
+      ]
+     ],
+     "fill": "#a6a9b5",
+     "stroke": "#4a4d5a",
+     "width": 7
+    }
+   ]
+  },
+  "boulder": {
+   "parts": [
+    {
+     "type": "poly",
+     "points": [
+      [
+       -130,
+       0
+      ],
+      [
+       -145,
+       -110
+      ],
+      [
+       -50,
+       -200
+      ],
+      [
+       80,
+       -180
+      ],
+      [
+       140,
+       -70
+      ],
+      [
+       110,
+       0
+      ]
+     ],
+     "fill": "#7d808d",
+     "stroke": "#3f424e",
+     "width": 10
+    },
+    {
+     "type": "circle",
+     "x": -35,
+     "y": -95,
+     "r": 26,
+     "fill": "#666976"
+    },
+    {
+     "type": "circle",
+     "x": 55,
+     "y": -60,
+     "r": 18,
+     "fill": "#666976"
+    }
+   ]
+  },
+  "flag": {
+   "parts": [
+    {
+     "type": "line",
+     "x1": 0,
+     "y1": 0,
+     "x2": 0,
+     "y2": -330,
+     "stroke": "#e8e8ee",
+     "width": 12
+    },
+    {
+     "type": "poly",
+     "points": [
+      [
+       6,
+       -325
+      ],
+      [
+       170,
+       -295
+      ],
+      [
+       6,
+       -230
+      ]
+     ],
+     "fill": "#ff5a5f"
+    }
+   ]
+  },
+  "scale": {
+   "parts": [
+    {
+     "type": "rect",
+     "x": -110,
+     "y": -28,
+     "w": 220,
+     "h": 28,
+     "fill": "#c9ced8",
+     "stroke": "#4a4d5a",
+     "width": 6,
+     "r": 8
+    },
+    {
+     "type": "rect",
+     "x": 70,
+     "y": -190,
+     "w": 16,
+     "h": 162,
+     "fill": "#c9ced8"
+    },
+    {
+     "type": "rect",
+     "x": 20,
+     "y": -270,
+     "w": 120,
+     "h": 84,
+     "fill": "#1b1b2e",
+     "r": 12
+    },
+    {
+     "type": "text",
+     "x": 80,
+     "y": -214,
+     "size": 42,
+     "text": "1/6",
+     "fill": "#7dffb0"
+    }
+   ]
+  }
+ },
+ "cast": {
+  "milo": {
+   "skin": "#ffd9b8",
+   "ink": "#f4f4ff",
+   "head": [
+    {
+     "type": "circle",
+     "x": 0,
+     "y": 0,
+     "r": 88,
+     "fill": "#9fe3ff33",
+     "stroke": "#e8e8ee",
+     "width": 10
+    },
+    {
+     "type": "ellipse",
+     "x": -38,
+     "y": -44,
+     "w": 26,
+     "h": 14,
+     "fill": "#ffffffaa"
+    }
+   ],
+   "body": [
+    {
+     "type": "rect",
+     "x": -78,
+     "y": -175,
+     "w": 46,
+     "h": 115,
+     "fill": "#c9ced8",
+     "r": 14
+    },
+    {
+     "type": "rect",
+     "x": -30,
+     "y": -160,
+     "w": 58,
+     "h": 120,
+     "fill": "#eef0f6",
+     "r": 22
+    },
+    {
+     "type": "circle",
+     "x": 8,
+     "y": -120,
+     "r": 10,
+     "fill": "#ff5a5f"
+    }
+   ]
+  }
+ },
+ "scenes": [
+  {
+   "line": "On the Moon, even a clumsy person can suddenly jump like a movie hero.",
+   "sky": [
+    "#03040c",
+    "#14162b"
+   ],
+   "ground": {
+    "color": "#8b8e9b",
+    "edge": "#c3c6d0"
+   },
+   "gravity": 0.25,
+   "weather": [
+    {
+     "type": "stars",
+     "amount": 0.9
+    }
+   ],
+   "backdrop": [
+    {
+     "use": "earth",
+     "x": 860,
+     "y": 520,
+     "depth": 0.2
+    },
+    {
+     "use": "crater",
+     "x": 200,
+     "y": 1420
+    },
+    {
+     "use": "crater",
+     "x": 880,
+     "y": 1600
+    }
+   ],
+   "items": [
+    {
+     "id": "ship",
+     "use": "lander",
+     "x": 880
+    }
+   ],
+   "actors": [
+    {
+     "id": "milo",
+     "x": 200,
+     "mood": "happy"
+    }
+   ],
+   "events": [
+    {
+     "at": "Moon",
+     "do": "walk",
+     "to": 380,
+     "who": "milo"
+    },
+    {
+     "at": "jump",
+     "do": "jump",
+     "to": 560,
+     "height": 420,
+     "dur": 1.8,
+     "who": "milo"
+    },
+    {
+     "at": "hero",
+     "do": "keyword",
+     "text": "hero",
+     "color": "#ffd23f"
+    }
+   ]
+  },
+  {
+   "line": "Meet Milo, who could barely even hop over a tiny puddle back on Earth.",
+   "sky": [
+    "#8fd3ff",
+    "#e8f7ff"
+   ],
+   "ground": {
+    "color": "#79c267"
+   },
+   "gravity": 1.6,
+   "weather": [
+    {
+     "type": "clouds",
+     "amount": 0.6
+    }
+   ],
+   "backdrop": [],
+   "items": [
+    {
+     "id": "puddle",
+     "parts": [
+      {
+       "type": "ellipse",
+       "x": 0,
+       "y": 0,
+       "w": 260,
+       "h": 46,
+       "fill": "#4aa3df"
+      }
+     ],
+     "x": 620
+    }
+   ],
+   "actors": [
+    {
+     "id": "milo",
+     "x": 180
+    }
+   ],
+   "events": [
+    {
+     "at": "barely",
+     "do": "jump",
+     "to": 600,
+     "height": 70,
+     "dur": 0.9,
+     "who": "milo"
+    },
+    {
+     "at": "puddle",
+     "do": "fall",
+     "who": "milo"
+    },
+    {
+     "at": "puddle",
+     "do": "burst",
+     "x": 620,
+     "y": 1330,
+     "color": "#9fe3ff"
+    },
+    {
+     "at": "Earth",
+     "do": "mood",
+     "value": "sad",
+     "who": "milo"
+    }
+   ]
+  },
+  {
+   "line": "Your weight comes from gravity, the pull of the ground beneath you.",
+   "sky": [
+    "#2b2f55",
+    "#6a5a90"
+   ],
+   "ground": {
+    "color": "#8b8e9b",
+    "edge": "#c3c6d0"
+   },
+   "gravity": 1,
+   "weather": [],
+   "backdrop": [],
+   "items": [
+    {
+     "id": "ball",
+     "use": "rock",
+     "x": 700,
+     "y": 750
+    }
+   ],
+   "actors": [
+    {
+     "id": "milo",
+     "x": 300
+    }
+   ],
+   "events": [
+    {
+     "at": "weight",
+     "do": "look",
+     "who": "milo",
+     "item": "ball"
+    },
+    {
+     "at": "pull",
+     "do": "fall",
+     "item": "ball"
+    },
+    {
+     "at": "pull",
+     "do": "keyword",
+     "text": "gravity",
+     "color": "#7dffb0"
+    },
+    {
+     "at": "beneath",
+     "do": "point",
+     "who": "milo",
+     "item": "ball"
+    }
+   ]
+  },
+  {
+   "line": "The Moon is much smaller, so it pulls about six times less.",
+   "sky": [
+    "#03040c",
+    "#14162b"
+   ],
+   "ground": {
+    "color": "#8b8e9b",
+    "edge": "#c3c6d0"
+   },
+   "gravity": 0.25,
+   "weather": [
+    {
+     "type": "stars",
+     "amount": 0.9
+    }
+   ],
+   "backdrop": [
+    {
+     "use": "earth",
+     "x": 860,
+     "y": 520,
+     "depth": 0.2
+    },
+    {
+     "use": "crater",
+     "x": 200,
+     "y": 1420
+    },
+    {
+     "use": "crater",
+     "x": 880,
+     "y": 1600
+    }
+   ],
+   "items": [
+    {
+     "id": "meter",
+     "use": "scale",
+     "x": 760
+    }
+   ],
+   "actors": [
+    {
+     "id": "milo",
+     "x": 220
+    }
+   ],
+   "events": [
+    {
+     "at": "smaller",
+     "do": "walk",
+     "to": 730,
+     "who": "milo"
+    },
+    {
+     "at": "six",
+     "do": "keyword",
+     "text": "1/6",
+     "color": "#7dffb0"
+    },
+    {
+     "at": "less",
+     "do": "jump",
+     "to": 500,
+     "height": 260,
+     "dur": 1.2,
+     "who": "milo"
+    }
+   ],
+   "camera": [
+    {
+     "at": 0,
+     "zoom": 1.15,
+     "y": 1080
+    }
+   ]
+  },
+  {
+   "line": "So Milo picks up a rock and throws it incredibly far across the gray dust.",
+   "sky": [
+    "#03040c",
+    "#14162b"
+   ],
+   "ground": {
+    "color": "#8b8e9b",
+    "edge": "#c3c6d0"
+   },
+   "gravity": 0.25,
+   "weather": [
+    {
+     "type": "stars",
+     "amount": 0.9
+    }
+   ],
+   "backdrop": [
+    {
+     "use": "earth",
+     "x": 860,
+     "y": 520,
+     "depth": 0.2
+    },
+    {
+     "use": "crater",
+     "x": 200,
+     "y": 1420
+    },
+    {
+     "use": "crater",
+     "x": 880,
+     "y": 1600
+    }
+   ],
+   "items": [
+    {
+     "id": "r",
+     "use": "rock",
+     "x": 420
+    },
+    {
+     "id": "flag",
+     "use": "flag",
+     "x": 920
+    }
+   ],
+   "actors": [
+    {
+     "id": "milo",
+     "x": 160,
+     "mood": "determined"
+    }
+   ],
+   "events": [
+    {
+     "at": "picks",
+     "do": "pick_up",
+     "dur": 0.9,
+     "who": "milo",
+     "item": "r"
+    },
+    {
+     "at": "throws",
+     "do": "throw",
+     "to": [
+      1010,
+      1340
+     ],
+     "who": "milo",
+     "item": "r"
+    }
+   ],
+   "camera": [
+    {
+     "at": 0,
+     "zoom": 1.1,
+     "y": 1080
+    },
+    {
+     "at": "far",
+     "zoom": 0.95,
+     "x": 600
+    }
+   ]
+  },
+  {
+   "line": "He even shoves a giant boulder that looks far too heavy.",
+   "sky": [
+    "#03040c",
+    "#14162b"
+   ],
+   "ground": {
+    "color": "#8b8e9b",
+    "edge": "#c3c6d0"
+   },
+   "gravity": 0.25,
+   "weather": [
+    {
+     "type": "stars",
+     "amount": 0.9
+    }
+   ],
+   "backdrop": [
+    {
+     "use": "earth",
+     "x": 860,
+     "y": 520,
+     "depth": 0.2
+    },
+    {
+     "use": "crater",
+     "x": 200,
+     "y": 1420
+    },
+    {
+     "use": "crater",
+     "x": 880,
+     "y": 1600
+    }
+   ],
+   "items": [
+    {
+     "id": "big",
+     "use": "boulder",
+     "x": 520
+    }
+   ],
+   "actors": [
+    {
+     "id": "milo",
+     "x": 150,
+     "mood": "determined"
+    }
+   ],
+   "events": [
+    {
+     "at": "shoves",
+     "do": "push",
+     "to": 850,
+     "dur": 1.8,
+     "who": "milo",
+     "item": "big"
+    },
+    {
+     "at": "heavy",
+     "do": "emote",
+     "text": "!",
+     "who": "milo"
+    }
+   ]
+  },
+  {
+   "line": "But careful: it still has mass, so stopping it is hard.",
+   "sky": [
+    "#03040c",
+    "#14162b"
+   ],
+   "ground": {
+    "color": "#8b8e9b",
+    "edge": "#c3c6d0"
+   },
+   "gravity": 0.25,
+   "weather": [
+    {
+     "type": "stars",
+     "amount": 0.9
+    }
+   ],
+   "backdrop": [
+    {
+     "use": "earth",
+     "x": 860,
+     "y": 520,
+     "depth": 0.2
+    },
+    {
+     "use": "crater",
+     "x": 200,
+     "y": 1420
+    },
+    {
+     "use": "crater",
+     "x": 880,
+     "y": 1600
+    }
+   ],
+   "items": [
+    {
+     "id": "big",
+     "use": "boulder",
+     "x": 300
+    }
+   ],
+   "actors": [
+    {
+     "id": "milo",
+     "x": 760,
+     "face": "left",
+     "mood": "surprised"
+    }
+   ],
+   "events": [
+    {
+     "at": "careful",
+     "do": "move",
+     "to": [
+      640,
+      1350
+     ],
+     "dur": 2.6,
+     "item": "big"
+    },
+    {
+     "at": "mass",
+     "do": "keyword",
+     "text": "mass"
+    },
+    {
+     "at": "stopping",
+     "do": "reach",
+     "who": "milo",
+     "item": "big"
+    },
+    {
+     "at": "hard",
+     "do": "fall",
+     "value": "forward",
+     "who": "milo"
+    }
+   ],
+   "camera": [
+    {
+     "at": 0,
+     "zoom": 1.1,
+     "y": 1100
+    },
+    {
+     "at": "hard",
+     "shake": 0.6,
+     "zoom": 1.2,
+     "y": 1100
+    }
+   ]
+  },
+  {
+   "line": "Less weight does not mean less stuff. That is the secret.",
+   "sky": [
+    "#03040c",
+    "#14162b"
+   ],
+   "ground": {
+    "color": "#8b8e9b",
+    "edge": "#c3c6d0"
+   },
+   "gravity": 0.25,
+   "weather": [
+    {
+     "type": "stars",
+     "amount": 0.9
+    }
+   ],
+   "backdrop": [
+    {
+     "use": "earth",
+     "x": 860,
+     "y": 520,
+     "depth": 0.2
+    },
+    {
+     "use": "crater",
+     "x": 200,
+     "y": 1420
+    },
+    {
+     "use": "crater",
+     "x": 880,
+     "y": 1600
+    }
+   ],
+   "items": [
+    {
+     "id": "flag",
+     "use": "flag",
+     "x": 800
+    }
+   ],
+   "actors": [
+    {
+     "id": "milo",
+     "x": 420,
+     "pose": "lie"
+    }
+   ],
+   "events": [
+    {
+     "at": "weight",
+     "do": "get_up",
+     "dur": 1.4,
+     "who": "milo"
+    },
+    {
+     "at": "stuff",
+     "do": "think",
+     "who": "milo"
+    },
+    {
+     "at": "secret",
+     "do": "cheer",
+     "who": "milo"
+    }
+   ],
+   "camera": [
+    {
+     "at": 0,
+     "zoom": 1.15,
+     "y": 1080,
+     "x": 520
+    }
+   ]
+  }
+ ]
+}

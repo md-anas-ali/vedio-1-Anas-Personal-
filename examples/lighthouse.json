@@ -1,0 +1,1093 @@
+{
+ "version": 2,
+ "title": "The Night the Lamp Went Out",
+ "objects": {
+  "tower": {
+   "parts": [
+    {
+     "type": "poly",
+     "points": [
+      [
+       -130,
+       0
+      ],
+      [
+       -85,
+       -760
+      ],
+      [
+       85,
+       -760
+      ],
+      [
+       130,
+       0
+      ]
+     ],
+     "fill": "#e8e2d0"
+    },
+    {
+     "type": "poly",
+     "points": [
+      [
+       -113,
+       -280
+      ],
+      [
+       -103,
+       -440
+      ],
+      [
+       103,
+       -440
+      ],
+      [
+       113,
+       -280
+      ]
+     ],
+     "fill": "#c0453c"
+    },
+    {
+     "type": "poly",
+     "points": [
+      [
+       -95,
+       -580
+      ],
+      [
+       -91,
+       -660
+      ],
+      [
+       91,
+       -660
+      ],
+      [
+       95,
+       -580
+      ]
+     ],
+     "fill": "#c0453c"
+    },
+    {
+     "type": "rect",
+     "x": -105,
+     "y": -790,
+     "w": 210,
+     "h": 32,
+     "fill": "#3b3f55"
+    },
+    {
+     "type": "rect",
+     "x": -70,
+     "y": -880,
+     "w": 140,
+     "h": 90,
+     "fill": "#3b3f55"
+    },
+    {
+     "type": "rect",
+     "x": -52,
+     "y": -866,
+     "w": 104,
+     "h": 62,
+     "fill": "#2a2f45"
+    },
+    {
+     "type": "poly",
+     "points": [
+      [
+       -85,
+       -880
+      ],
+      [
+       0,
+       -950
+      ],
+      [
+       85,
+       -880
+      ]
+     ],
+     "fill": "#c0453c"
+    },
+    {
+     "type": "rect",
+     "x": -34,
+     "y": -100,
+     "w": 68,
+     "h": 100,
+     "fill": "#5a3b2a",
+     "r": 30
+    }
+   ]
+  },
+  "beam": {
+   "parts": [
+    {
+     "type": "poly",
+     "points": [
+      [
+       0,
+       -835
+      ],
+      [
+       900,
+       -960
+      ],
+      [
+       900,
+       -700
+      ]
+     ],
+     "fill": "#ffe9a066"
+    },
+    {
+     "type": "circle",
+     "x": 0,
+     "y": -835,
+     "r": 30,
+     "fill": "#fff3b0",
+     "glow": 60
+    }
+   ]
+  },
+  "lantern": {
+   "grip": [
+    0,
+    -105
+   ],
+   "parts": [
+    {
+     "type": "path",
+     "d": "M -26 -90 Q 0 -135 26 -90",
+     "stroke": "#3b3f55",
+     "width": 8,
+     "fill": "none"
+    },
+    {
+     "type": "rect",
+     "x": -32,
+     "y": -90,
+     "w": 64,
+     "h": 82,
+     "fill": "#3b3f55",
+     "r": 10
+    },
+    {
+     "type": "rect",
+     "x": -22,
+     "y": -80,
+     "w": 44,
+     "h": 60,
+     "fill": "#ffcf5c",
+     "glow": 55,
+     "anim": {
+      "type": "flicker",
+      "speed": 3,
+      "amount": 8
+     }
+    }
+   ]
+  },
+  "ladder": {
+   "parts": [
+    {
+     "type": "line",
+     "x1": -45,
+     "y1": 0,
+     "x2": -45,
+     "y2": -640,
+     "stroke": "#8a5a36",
+     "width": 16
+    },
+    {
+     "type": "line",
+     "x1": 45,
+     "y1": 0,
+     "x2": 45,
+     "y2": -640,
+     "stroke": "#8a5a36",
+     "width": 16
+    },
+    {
+     "type": "line",
+     "x1": -45,
+     "y1": -50,
+     "x2": 45,
+     "y2": -50,
+     "stroke": "#8a5a36",
+     "width": 12,
+     "repeat": {
+      "count": 10,
+      "dx": 0,
+      "dy": -64
+     }
+    }
+   ]
+  },
+  "crate": {
+   "parts": [
+    {
+     "type": "rect",
+     "x": -85,
+     "y": -150,
+     "w": 170,
+     "h": 150,
+     "fill": "#a9713f",
+     "stroke": "#4a2e18",
+     "width": 10
+    },
+    {
+     "type": "line",
+     "x1": -85,
+     "y1": -150,
+     "x2": 85,
+     "y2": 0,
+     "stroke": "#4a2e18",
+     "width": 10
+    },
+    {
+     "type": "line",
+     "x1": 85,
+     "y1": -150,
+     "x2": -85,
+     "y2": 0,
+     "stroke": "#4a2e18",
+     "width": 10
+    }
+   ]
+  },
+  "door": {
+   "parts": [
+    {
+     "type": "rect",
+     "x": -95,
+     "y": -270,
+     "w": 190,
+     "h": 270,
+     "fill": "#4a3324",
+     "stroke": "#1f140d",
+     "width": 12
+    },
+    {
+     "type": "circle",
+     "x": 55,
+     "y": -130,
+     "r": 14,
+     "fill": "#d9b25a"
+    }
+   ]
+  },
+  "rock": {
+   "parts": [
+    {
+     "type": "poly",
+     "points": [
+      [
+       -240,
+       0
+      ],
+      [
+       -170,
+       -90
+      ],
+      [
+       -30,
+       -130
+      ],
+      [
+       140,
+       -80
+      ],
+      [
+       250,
+       0
+      ]
+     ],
+     "fill": "#3b4258"
+    }
+   ]
+  },
+  "wave": {
+   "parts": [
+    {
+     "type": "path",
+     "d": "M -700 0 Q -600 -70 -500 0 Q -400 -70 -300 0 Q -200 -70 -100 0 Q 0 -70 100 0 Q 200 -70 300 0 Q 400 -70 500 0 Q 600 -70 700 0 L 700 140 L -700 140 Z",
+     "fill": "#17406a",
+     "anim": {
+      "type": "wave",
+      "speed": 0.5,
+      "amount": 45
+     }
+    }
+   ]
+  },
+  "boat": {
+   "parts": [
+    {
+     "type": "poly",
+     "points": [
+      [
+       -130,
+       -60
+      ],
+      [
+       130,
+       -60
+      ],
+      [
+       80,
+       0
+      ],
+      [
+       -80,
+       0
+      ]
+     ],
+     "fill": "#7a4a2a"
+    },
+    {
+     "type": "line",
+     "x1": 0,
+     "y1": -60,
+     "x2": 0,
+     "y2": -240,
+     "stroke": "#d9cfc0",
+     "width": 10
+    },
+    {
+     "type": "poly",
+     "points": [
+      [
+       6,
+       -235
+      ],
+      [
+       105,
+       -90
+      ],
+      [
+       6,
+       -90
+      ]
+     ],
+     "fill": "#e9e4d8"
+    }
+   ]
+  },
+  "window": {
+   "parts": [
+    {
+     "type": "rect",
+     "x": -130,
+     "y": -220,
+     "w": 260,
+     "h": 220,
+     "fill": "#10203d",
+     "stroke": "#6b4a32",
+     "width": 18,
+     "r": 100
+    },
+    {
+     "type": "line",
+     "x1": 0,
+     "y1": -220,
+     "x2": 0,
+     "y2": 0,
+     "stroke": "#6b4a32",
+     "width": 12
+    },
+    {
+     "type": "line",
+     "x1": -130,
+     "y1": -110,
+     "x2": 130,
+     "y2": -110,
+     "stroke": "#6b4a32",
+     "width": 12
+    }
+   ]
+  }
+ },
+ "cast": {
+  "ada": {
+   "ink": "#f2ede0",
+   "skin": "#f3c9a0",
+   "head": [
+    {
+     "type": "path",
+     "d": "M -72 -22 Q 0 -125 72 -22 Z",
+     "fill": "#f2b33d"
+    },
+    {
+     "type": "rect",
+     "x": -86,
+     "y": -34,
+     "w": 172,
+     "h": 18,
+     "fill": "#f2b33d",
+     "r": 9
+    }
+   ],
+   "body": [
+    {
+     "type": "poly",
+     "points": [
+      [
+       -42,
+       -165
+      ],
+      [
+       42,
+       -165
+      ],
+      [
+       60,
+       10
+      ],
+      [
+       -60,
+       10
+      ]
+     ],
+     "fill": "#f2b33d"
+    }
+   ]
+  }
+ },
+ "scenes": [
+  {
+   "line": "One night, a wild storm tried to swallow the whole sleeping coast.",
+   "sky": [
+    "#0b1026",
+    "#27355e"
+   ],
+   "ground": {
+    "color": "#2b3147",
+    "edge": "#48507a"
+   },
+   "darkness": 0.18,
+   "backdrop": [
+    {
+     "use": "wave",
+     "x": 540,
+     "y": 1300,
+     "depth": 0.6
+    },
+    {
+     "use": "tower",
+     "x": 820,
+     "depth": 0.85
+    }
+   ],
+   "weather": [
+    {
+     "type": "rain",
+     "amount": 0.8,
+     "wind": 0.4
+    },
+    {
+     "type": "lightning",
+     "amount": 0.5
+    }
+   ],
+   "actors": [
+    {
+     "id": "ada",
+     "x": 160
+    }
+   ],
+   "events": [
+    {
+     "at": "storm",
+     "do": "burst",
+     "x": 300,
+     "y": 500,
+     "color": "#ffffff"
+    },
+    {
+     "at": "storm",
+     "do": "walk",
+     "to": 420,
+     "who": "ada"
+    },
+    {
+     "at": "swallow",
+     "do": "mood",
+     "value": "scared",
+     "who": "ada"
+    }
+   ],
+   "camera": [
+    {
+     "at": 0,
+     "zoom": 1.0
+    },
+    {
+     "at": "swallow",
+     "zoom": 1.15,
+     "x": 520,
+     "shake": 0.5
+    }
+   ]
+  },
+  {
+   "line": "Ada kept the lighthouse, and her great lamp had just suddenly gone dark.",
+   "sky": [
+    "#1a1a2e",
+    "#3a3050"
+   ],
+   "ground": {
+    "color": "#4a3a30"
+   },
+   "darkness": 0.35,
+   "backdrop": [
+    {
+     "use": "window",
+     "x": 300,
+     "y": 900
+    }
+   ],
+   "weather": [],
+   "items": [
+    {
+     "id": "lamp",
+     "use": "lantern",
+     "x": 700,
+     "scale": 1.5
+    }
+   ],
+   "actors": [
+    {
+     "id": "ada",
+     "x": 200
+    }
+   ],
+   "events": [
+    {
+     "at": "lighthouse",
+     "do": "walk",
+     "to": 480,
+     "who": "ada"
+    },
+    {
+     "at": "lamp",
+     "do": "point",
+     "who": "ada",
+     "item": "lamp"
+    },
+    {
+     "at": "dark",
+     "do": "mood",
+     "value": "surprised",
+     "who": "ada"
+    },
+    {
+     "at": "dark",
+     "do": "emote",
+     "text": "!",
+     "who": "ada"
+    }
+   ]
+  },
+  {
+   "line": "Somewhere out there, a small fishing boat was still looking for home.",
+   "sky": [
+    "#0b1026",
+    "#27355e"
+   ],
+   "ground": null,
+   "darkness": 0.18,
+   "weather": [
+    {
+     "type": "rain",
+     "amount": 0.8,
+     "wind": 0.4
+    }
+   ],
+   "backdrop": [
+    {
+     "use": "wave",
+     "x": 540,
+     "y": 1250,
+     "depth": 0.8
+    },
+    {
+     "use": "wave",
+     "x": 400,
+     "y": 1420,
+     "depth": 1.0,
+     "front": true
+    }
+   ],
+   "items": [
+    {
+     "id": "boat",
+     "use": "boat",
+     "x": 120,
+     "y": 1270,
+     "scale": 1.4
+    }
+   ],
+   "events": [
+    {
+     "at": "boat",
+     "do": "move",
+     "to": [
+      640,
+      1280
+     ],
+     "dur": 3.5,
+     "item": "boat"
+    },
+    {
+     "at": "home",
+     "do": "keyword",
+     "text": "lost"
+    }
+   ],
+   "camera": [
+    {
+     "at": 0,
+     "zoom": 1.0
+    },
+    {
+     "at": "boat",
+     "follow": "boat",
+     "zoom": 1.35
+    }
+   ]
+  },
+  {
+   "line": "So she grabbed her old lantern and ran straight into the rain.",
+   "sky": [
+    "#0b1026",
+    "#27355e"
+   ],
+   "ground": {
+    "color": "#2b3147",
+    "edge": "#48507a"
+   },
+   "darkness": 0.18,
+   "weather": [
+    {
+     "type": "rain",
+     "amount": 0.8,
+     "wind": 0.4
+    }
+   ],
+   "backdrop": [
+    {
+     "use": "wave",
+     "x": 540,
+     "y": 1300,
+     "depth": 0.6
+    }
+   ],
+   "items": [
+    {
+     "id": "lamp",
+     "use": "lantern",
+     "x": 520
+    }
+   ],
+   "actors": [
+    {
+     "id": "ada",
+     "x": 140,
+     "mood": "determined"
+    }
+   ],
+   "events": [
+    {
+     "at": "grabbed",
+     "do": "pick_up",
+     "dur": 0.8,
+     "who": "ada",
+     "item": "lamp"
+    },
+    {
+     "at": "ran",
+     "do": "run",
+     "to": 940,
+     "who": "ada"
+    }
+   ],
+   "camera": [
+    {
+     "at": 0,
+     "follow": "ada",
+     "zoom": 1.2
+    }
+   ]
+  },
+  {
+   "line": "A fallen crate blocked the door, so she pushed with everything.",
+   "sky": [
+    "#0b1026",
+    "#27355e"
+   ],
+   "ground": {
+    "color": "#2b3147",
+    "edge": "#48507a"
+   },
+   "darkness": 0.18,
+   "weather": [
+    {
+     "type": "rain",
+     "amount": 0.8,
+     "wind": 0.4
+    }
+   ],
+   "backdrop": [
+    {
+     "use": "tower",
+     "x": 830,
+     "depth": 1.0,
+     "scale": 1.1
+    }
+   ],
+   "items": [
+    {
+     "id": "crate",
+     "use": "crate",
+     "x": 640,
+     "front": true
+    }
+   ],
+   "actors": [
+    {
+     "id": "ada",
+     "x": 180,
+     "mood": "determined"
+    }
+   ],
+   "events": [
+    {
+     "at": "crate",
+     "do": "point",
+     "who": "ada",
+     "item": "crate"
+    },
+    {
+     "at": "pushed",
+     "do": "push",
+     "to": 940,
+     "dur": 1.4,
+     "who": "ada",
+     "item": "crate"
+    }
+   ]
+  },
+  {
+   "line": "The wind knocked her down, but she got back up.",
+   "sky": [
+    "#0b1026",
+    "#27355e"
+   ],
+   "ground": {
+    "color": "#2b3147",
+    "edge": "#48507a"
+   },
+   "darkness": 0.18,
+   "weather": [
+    {
+     "type": "rain",
+     "amount": 1,
+     "wind": -0.8
+    },
+    {
+     "type": "leaves",
+     "amount": 0.6,
+     "wind": -0.9,
+     "color": "#9fb0d0"
+    }
+   ],
+   "backdrop": [
+    {
+     "use": "wave",
+     "x": 540,
+     "y": 1300,
+     "depth": 0.6
+    },
+    {
+     "use": "rock",
+     "x": 850
+    }
+   ],
+   "actors": [
+    {
+     "id": "ada",
+     "x": 620,
+     "face": "right"
+    }
+   ],
+   "events": [
+    {
+     "at": "knocked",
+     "do": "fall",
+     "who": "ada"
+    },
+    {
+     "at": "down",
+     "do": "keyword",
+     "text": "down"
+    },
+    {
+     "at": "but",
+     "do": "get_up",
+     "who": "ada"
+    },
+    {
+     "at": "up",
+     "do": "mood",
+     "value": "determined",
+     "who": "ada"
+    }
+   ],
+   "camera": [
+    {
+     "at": 0,
+     "zoom": 1.3,
+     "x": 540,
+     "y": 1100
+    },
+    {
+     "at": "knocked",
+     "shake": 0.7,
+     "zoom": 1.3,
+     "y": 1100
+    }
+   ]
+  },
+  {
+   "line": "She climbed the tower and raised the light as high as she could.",
+   "sky": [
+    "#0b1026",
+    "#27355e"
+   ],
+   "ground": {
+    "color": "#2b3147",
+    "edge": "#48507a"
+   },
+   "darkness": 0.18,
+   "weather": [
+    {
+     "type": "rain",
+     "amount": 0.8,
+     "wind": 0.4
+    }
+   ],
+   "backdrop": [
+    {
+     "use": "wave",
+     "x": 540,
+     "y": 1300,
+     "depth": 0.6
+    },
+    {
+     "use": "tower",
+     "x": 800,
+     "depth": 1.0
+    },
+    {
+     "use": "ladder",
+     "x": 560,
+     "depth": 1.0
+    }
+   ],
+   "actors": [
+    {
+     "id": "ada",
+     "x": 520,
+     "holds": "lamp"
+    }
+   ],
+   "items": [
+    {
+     "id": "lamp",
+     "use": "lantern",
+     "x": 520
+    }
+   ],
+   "events": [
+    {
+     "at": "climbed",
+     "do": "climb",
+     "to": [
+      560,
+      900
+     ],
+     "dur": 1.4,
+     "who": "ada"
+    },
+    {
+     "at": "raised",
+     "do": "raise",
+     "dur": 4,
+     "who": "ada"
+    }
+   ],
+   "camera": [
+    {
+     "at": 0,
+     "zoom": 1.0
+    },
+    {
+     "at": "climbed",
+     "follow": "ada",
+     "zoom": 1.15
+    }
+   ]
+  },
+  {
+   "line": "The boat saw it, turned, and slowly came home.",
+   "sky": [
+    "#0b1026",
+    "#27355e"
+   ],
+   "ground": null,
+   "darkness": 0.18,
+   "weather": [
+    {
+     "type": "rain",
+     "amount": 0.25
+    }
+   ],
+   "backdrop": [
+    {
+     "use": "tower",
+     "x": 850,
+     "y": 1220,
+     "scale": 0.8,
+     "depth": 0.7
+    },
+    {
+     "use": "beam",
+     "x": 850,
+     "y": 1220,
+     "scale": 0.8,
+     "depth": 0.7
+    },
+    {
+     "use": "wave",
+     "x": 540,
+     "y": 1260,
+     "depth": 0.9
+    },
+    {
+     "use": "wave",
+     "x": 400,
+     "y": 1430,
+     "front": true
+    }
+   ],
+   "items": [
+    {
+     "id": "boat",
+     "use": "boat",
+     "x": -60,
+     "y": 1290,
+     "scale": 1.3
+    }
+   ],
+   "events": [
+    {
+     "at": "turned",
+     "do": "move",
+     "to": [
+      620,
+      1280
+     ],
+     "dur": 3.0,
+     "item": "boat"
+    },
+    {
+     "at": "home",
+     "do": "keyword",
+     "text": "home",
+     "color": "#ffd23f"
+    }
+   ]
+  },
+  {
+   "line": "Remember, small lights matter most when the night is at its very worst.",
+   "sky": [
+    "#1b2350",
+    "#7a5a8a",
+    "#f0a06a"
+   ],
+   "ground": {
+    "color": "#2b3147",
+    "edge": "#48507a"
+   },
+   "darkness": 0,
+   "backdrop": [
+    {
+     "use": "wave",
+     "x": 540,
+     "y": 1300,
+     "depth": 0.6
+    },
+    {
+     "use": "tower",
+     "x": 820,
+     "depth": 0.85
+    },
+    {
+     "use": "beam",
+     "x": 820,
+     "depth": 0.85
+    }
+   ],
+   "weather": [
+    {
+     "type": "stars",
+     "amount": 0.4
+    }
+   ],
+   "items": [
+    {
+     "id": "lamp",
+     "use": "lantern",
+     "x": 470,
+     "scale": 1.3
+    }
+   ],
+   "actors": [
+    {
+     "id": "ada",
+     "x": 300,
+     "mood": "happy"
+    }
+   ],
+   "events": [
+    {
+     "at": "lights",
+     "do": "point",
+     "who": "ada",
+     "item": "lamp"
+    },
+    {
+     "at": "worst",
+     "do": "wave",
+     "who": "ada"
+    }
+   ],
+   "camera": [
+    {
+     "at": 0,
+     "zoom": 1.05
+    },
+    {
+     "at": "night",
+     "zoom": 1.2,
+     "x": 500,
+     "y": 1050
+    }
+   ]
+  }
+ ]
+}
