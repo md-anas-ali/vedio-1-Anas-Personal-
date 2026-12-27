@@ -2,5 +2,5 @@
   "name": "topic-to-video",
   "private": true,
   "engines": { "node": ">=22.19.0" },
-  "dependencies": { "hyperframes": "0.10.40", "opencode-ai": "1.19.6" }
+  "dependencies": { "opencode-ai": "1.19.6" }
 }
