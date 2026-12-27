@@ -12,11 +12,17 @@ import zlib
 from pathlib import Path
 
 LORA = "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
-W, H = 768, 1344
+PANEL_W, PANEL_H = 768, 1344
+GRID = 2  # a sheet is GRID x GRID panels
+PANELS = GRID * GRID
+W, H = PANEL_W * GRID, PANEL_H * GRID
 
 STYLE = ("Image 1 is a blank canvas, paint over all of it. Art style: 2D cut-out parable illustration, soft "
          "gradients, clean dark outlines, the a white faceless jointed stickman, detailed layered environment. ")
-RULES = " Full vertical picture, one single panel. No text, no letters, no captions, no watermark."
+RULES = (" The picture is a sheet of exactly 4 equal panels in a 2x2 grid with no gaps and no borders. The panels are "
+         "4 consecutive moments of this one action, ordered top-left, top-right, bottom-left, bottom-right. All panels "
+         "keep the same camera, background, characters, sizes and colors; only the action moves forward a little. "
+         "No text, no letters, no numbers, no captions, no watermark.")
 
 
 def graph(unet: str, image1: str, image2: str | None, prompt: str, seed: int) -> dict:
@@ -89,6 +95,22 @@ class Comfy:
         raise TimeoutError("ComfyUI did not finish in time")
 
 
+def frame_paths(plan_dir: Path, i: int, scene: dict) -> list[Path]:
+    return [plan_dir / "frames" / f"s{i:02d}_{k:02d}.png" for k in range(len(scene["shots"]) * PANELS)]
+
+
+def split(sheet: Path, targets: list[Path]) -> None:
+    """Cut a sheet into its panels in reading order, trimming 1% so neighbours do not bleed in."""
+    from PIL import Image
+
+    with Image.open(sheet) as im:
+        w, h = im.width // GRID, im.height // GRID
+        dx, dy = w // 100, h // 100
+        for k, target in enumerate(targets):
+            x, y = k % GRID * w, k // GRID * h
+            im.crop((x + dx, y + dy, x + w - dx, y + h - dy)).save(target)
+
+
 def make(plan_dir: Path, comfy: Comfy | None = None, unet: str | None = None) -> None:
     from PIL import Image
 
@@ -98,18 +120,20 @@ def make(plan_dir: Path, comfy: Comfy | None = None, unet: str | None = None) ->
     buf = io.BytesIO()
     Image.new("RGB", (W, H), "white").save(buf, "PNG")
     blank = comfy.upload("blank.png", buf.getvalue())
-    frames = plan_dir / "frames"
-    frames.mkdir(exist_ok=True)
+    sheets = plan_dir / "frames" / "sheets"
+    sheets.mkdir(parents=True, exist_ok=True)
     seed = zlib.crc32(plan["title"].encode())
     for i, scene in enumerate(plan["scenes"]):
         previous = None
+        panels = frame_paths(plan_dir, i, scene)
         for j, shot in enumerate(scene["shots"]):
             name = f"s{i:02d}_{j}.png"
-            path = frames / name
+            path = sheets / name
             if not path.exists():  # resumable
-                follow = ("Image 2 is the previous moment: keep its setting, camera and characters, change only: "
-                          if previous else "Create a new scene: ")
+                follow = ("Image 2 is the sheet of the moments just before: keep its setting, camera and characters, "
+                          "and continue with: " if previous else "Create a new scene: ")
                 prompt = f"{STYLE}Character: {plan['character']}. {follow}{shot}.{RULES}"
                 path.write_bytes(comfy.run(graph(unet, blank, previous, prompt, seed + i)))
-                print("frame", name, flush=True)
+                print("sheet", name, flush=True)
+            split(path, panels[j * PANELS:(j + 1) * PANELS])
             previous = comfy.upload(name, path.read_bytes())

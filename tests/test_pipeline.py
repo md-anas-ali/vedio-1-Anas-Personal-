@@ -41,7 +41,11 @@ class FakeComfy(BaseHTTPRequestHandler):
             self.send(json.dumps({pid: {"outputs": {"16": {"images": [{"filename": "a.png"}]}}}}).encode())
         else:
             buf = io.BytesIO()
-            Image.new("RGB", (frames.W, frames.H), (90, 130, 190)).save(buf, "PNG")
+            sheet = Image.new("RGB", (frames.W, frames.H))
+            for k, color in enumerate(["red", "green", "blue", "yellow"]):
+                sheet.paste(color, (k % 2 * frames.PANEL_W, k // 2 * frames.PANEL_H,
+                                    (k % 2 + 1) * frames.PANEL_W, (k // 2 + 1) * frames.PANEL_H))
+            sheet.save(buf, "PNG")
             self.send(buf.getvalue())
 
 
@@ -61,7 +65,14 @@ class PipelineTest(unittest.TestCase):
                 subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", str(out / s["voice"])], check=True)
             (out / "plan.json").write_text(json.dumps(data), encoding="utf-8")
             frames.make(out, frames.Comfy(f"http://127.0.0.1:{server.server_port}"), "model.gguf")
-            code.make(out)
+            def director(prompt, check, images=()):
+                n = len(images)
+                return check({"holds": [1] * n, "fade": 0.1, "zoom": [1, 1.1], "focus": [.5, .5]})
+
+            with mock.patch.object(code.llm, "ask", director):
+                code.make(out)
+            with Image.open(out / "frames" / "s00_03.png") as last_panel:
+                self.assertEqual(last_panel.getpixel((10, 10)), (255, 255, 0))
             self.assertEqual(len(list((out / "work").glob("anim*.mp4"))), 3)
             final = assemble.make(out)
             self.assertEqual(len(GRAPHS), 6)

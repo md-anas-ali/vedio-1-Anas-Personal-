@@ -24,7 +24,8 @@
 ## project-এর বর্তমান অবস্থা
 - plan.py: প্রতি দৃশ্যে 3-4টি key frame চায়।
 - frames.py: Colab GPU (ComfyUI + Qwen-Image-Edit) দিয়ে ফ্রেম।
-- code.py: AI ছাড়া, টুল দিয়ে কোড বানায় (ছবির ডেটা + zoom, cross-fade)। render.py বাদ।
+- frames.py: প্রতি shot-এ 2x2 শিট (4টি ধারাবাহিক ফ্রেম), টুল দিয়ে কাটা হয়।
+- code.py: টুল কোড বানায়; chat model শুধু সময়, fade, zoom ঠিক করে।
 - assemble.py: লেখা, শব্দ, zoom, cross-fade।
 - test: 5টি পাস। আসল GPU, Gemini বা GitHub Actions-এ চালানো হয়নি।
 

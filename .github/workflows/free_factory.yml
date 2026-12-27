@@ -164,8 +164,30 @@ jobs:
         with: {name: plan, path: outputs/run}
       - uses: actions/download-artifact@v4
         with: {name: frames, path: outputs/run/frames}
-      - name: Frames to code to video (no AI)
-        run: python -m parable_factory code
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Build FreeLLMAPI gateway
+        continue-on-error: true
+        run: |
+          git init -q "$RUNNER_TEMP/freellmapi" && cd "$RUNNER_TEMP/freellmapi"
+          git fetch -q --depth 1 https://github.com/tashfeenahmed/freellmapi cba628f2630a9e99775bc6240f0ef9c7b7cda969
+          git checkout -q FETCH_HEAD
+          npm ci --no-audit --no-fund
+          npm run build -w server
+      - name: Frames to code to video
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          FREELLM_EXTRA_JSON: ${{ secrets.FREELLM_EXTRA_JSON }}
+          FREELLMAPI_DIR: ${{ runner.temp }}/freellmapi
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+        run: python scripts/run_with_gateway.py python -m parable_factory code
       - run: python -m parable_factory assemble
       - uses: actions/upload-artifact@v4
         with:

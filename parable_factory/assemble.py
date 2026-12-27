@@ -7,6 +7,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+from .frames import frame_paths
+
 W, H, FPS = 1080, 1920, 30
 FADE = 0.4
 FONTS = ["/usr/share/fonts/truetype/noto/NotoSansBengali-Bold.ttf", "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
@@ -54,30 +56,41 @@ def overlay(scene: dict, path: Path) -> None:
     img.save(path)
 
 
-def motion(n: int, seconds: float, zoom_in: bool) -> tuple[list[str], str]:
-    """ffmpeg filters for n still inputs: they share the time, zoom slowly and cross-fade."""
+def motion(n: int, seconds: float, spec: dict) -> tuple[list[str], str]:
+    """ffmpeg filters for n consecutive frames: hold each, blend into the next, one camera move over all of them."""
     total = round(seconds * FPS)
-    fade = round(min(FADE, seconds / n / 2) * FPS) if n > 1 else 0
-    each = (total + fade * (n - 1)) // n
-    lengths = [each] * (n - 1) + [total + fade * (n - 1) - each * (n - 1)]
+    weights = spec["holds"]
+    marks = [round(total * sum(weights[:i]) / sum(weights)) for i in range(n + 1)]
+    holds = [b - a for a, b in zip(marks, marks[1:])]
+    fade = min(round(spec["fade"] * FPS), min(holds) // 2) if n > 1 else 0
     graph = []
-    for i, count in enumerate(lengths):
-        z = f"1+0.08*on/{count}" if zoom_in else f"1.08-0.08*on/{count}"
-        graph.append(f"[{i}:v]scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,"
-                     f"zoompan=z='{z}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={count}:s={W}x{H}:fps={FPS},"
-                     f"format=yuv420p,setsar=1,settb=AVTB[v{i}]")
-    last, at = "v0", 0
-    for i in range(1, n):
-        at += lengths[i - 1] - fade
-        graph.append(f"[{last}][v{i}]xfade=transition=fade:duration={fade / FPS}:offset={at / FPS}[x{i}]")
-        last = f"x{i}"
-    return graph, last
+    for i, hold in enumerate(holds):
+        count = hold + (fade if i < n - 1 else 0)
+        graph.append(f"[{i}:v]scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,format=yuv420p,"
+                     f"setsar=1,loop=loop={count - 1}:size=1,setpts=N/{FPS}/TB,fps={FPS},settb=AVTB[v{i}]")
+    last = "v0"
+    if fade:
+        for i in range(1, n):
+            graph.append(f"[{last}][v{i}]xfade=transition=fade:duration={fade / FPS}:offset={marks[i] / FPS}[x{i}]")
+            last = f"x{i}"
+    elif n > 1:
+        graph.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[joined]")
+        last = "joined"
+    start, end = spec["zoom"]
+    x, y = spec["focus"]
+    graph.append(f"[{last}]zoompan=z='{start}+({end - start})*on/{total}':x='(iw-iw/zoom)*{x}':"
+                 f"y='(ih-ih/zoom)*{y}':d=1:s={W}x{H}:fps={FPS},format=yuv420p[moved]")
+    return graph, "moved"
+
+
+def default_spec(n: int, zoom_in: bool) -> dict:
+    return {"holds": [1] * n, "fade": 0.1, "zoom": [1.0, 1.06] if zoom_in else [1.06, 1.0], "focus": [0.5, 0.5]}
 
 
 def clip(frames: list[Path], text: Path, seconds: float, zoom_in: bool, out: Path) -> None:
     """Exactly round(seconds*FPS) frames, with the text laid on top."""
     args = [x for f in frames for x in ("-i", f)]
-    graph, last = motion(len(frames), seconds, zoom_in)
+    graph, last = motion(len(frames), seconds, default_spec(len(frames), zoom_in))
     graph.append(f"[{last}][{len(frames)}:v]overlay=0:0,format=yuv420p[out]")
     ff(*args, "-i", text, "-filter_complex", ";".join(graph), "-map", "[out]", "-frames:v", round(seconds * FPS),
        "-r", FPS, "-c:v", "libx264", "-preset", "medium", "-crf", "19", out)
@@ -94,7 +107,7 @@ def make(plan_dir: Path) -> Path:
     work.mkdir(exist_ok=True)
     clips = []
     for i, s in enumerate(plan["scenes"]):
-        frames = [plan_dir / "frames" / f"s{i:02d}_{j}.png" for j in range(len(s["shots"]))]
+        frames = frame_paths(plan_dir, i, s)
         missing = [f.name for f in frames if not f.exists()]
         if missing:
             raise SystemExit(f"missing frames: {missing}")
