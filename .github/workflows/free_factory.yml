@@ -44,12 +44,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: {python-version: "3.12", cache: pip}
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: pip install -r requirements.txt
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: {node-version: "22"}
       - name: Build FreeLLMAPI gateway
         continue-on-error: true
@@ -76,7 +76,7 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
         run: python scripts/run_with_gateway.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: {name: plan, path: outputs/run, if-no-files-found: error}
       - name: Remember this story
         run: |
@@ -92,11 +92,11 @@ jobs:
     timeout-minutes: 15
     continue-on-error: true  # the video is still made without it
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {persist-credentials: false}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: {name: plan, path: outputs/run}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: {node-version: "22"}
       - name: Build FreeLLMAPI gateway
         continue-on-error: true
@@ -122,7 +122,7 @@ jobs:
           FREELLM_EXTRA_JSON: ${{ secrets.FREELLM_EXTRA_JSON }}
           FREELLMAPI_DIR: ${{ runner.temp }}/freellmapi
         run: python3 scripts/run_with_gateway.py python3 scripts/agy_direct.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: {name: plan, path: outputs/run, overwrite: true}
 
   wake:
@@ -133,7 +133,7 @@ jobs:
     outputs:
       runs_on: ${{ steps.wake.outputs.runs_on }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: wake
         env:
           GH_TOKEN: ${{ secrets.GPU_RUNNER_PAT }}
@@ -151,8 +151,8 @@ jobs:
       COLAB_CLIENT_SECRET: ""
       COLAB_REFRESH_TOKEN: ""
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with: {name: plan, path: outputs/run}
       - name: ComfyUI + Qwen-Image-Edit
         id: setup
@@ -165,7 +165,7 @@ jobs:
       - name: ComfyUI log
         if: failure()
         run: tail -80 /tmp/comfyui.log || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: {name: frames, path: outputs/run/frames, if-no-files-found: ignore}
       - name: Save models to the GitHub Release (uploads new files only)
@@ -184,7 +184,7 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/colab_keepalive.py
@@ -195,17 +195,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {persist-credentials: false}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with: {python-version: "3.12", cache: pip}
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core libraqm0
       - run: pip install -r requirements.txt
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: {name: plan, path: outputs/run}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: {name: frames, path: outputs/run/frames}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: {node-version: "22"}
       - name: Build FreeLLMAPI gateway
         continue-on-error: true
@@ -246,7 +246,7 @@ jobs:
           FREELLM_EXTRA_JSON: ${{ secrets.FREELLM_EXTRA_JSON }}
           FREELLMAPI_DIR: ${{ runner.temp }}/freellmapi
         run: python scripts/run_with_gateway.py python scripts/agy_assemble.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: parable-video-${{ github.run_id }}
           path: |
@@ -261,5 +261,5 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 scripts/colab_keepalive.py --delete

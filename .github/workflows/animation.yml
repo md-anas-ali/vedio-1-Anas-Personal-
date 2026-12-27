@@ -16,13 +16,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: {python-version: "3.12"}
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core libraqm0 libegl1 libgl1
       - run: pip install -r animation/requirements.txt
       - run: python animation/render.py outputs/animation.mp4
         env:
           VIDEO_LANG: ${{ inputs.language }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: {name: "animation-${{ github.run_id }}", path: outputs/animation.mp4, if-no-files-found: error}
