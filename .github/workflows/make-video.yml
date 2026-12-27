@@ -107,14 +107,14 @@ jobs:
           [ -f out/music_source.txt ] && echo "Music: $(cat out/music_source.txt)" >> "$GITHUB_STEP_SUMMARY" || true
       - name: Upload MP4
         if: success()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: video
           path: out/video.mp4
           if-no-files-found: error
       - name: Upload script and frames
         if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: details
           path: |
