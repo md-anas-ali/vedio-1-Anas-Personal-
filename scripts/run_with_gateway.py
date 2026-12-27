@@ -71,7 +71,19 @@ def next_best_first(rows: list, limit: int = 8) -> list:
     return ids[1:] + ids[:1]
 
 
+def load_keys_file(path: Path = Path("keys.env")) -> None:
+    """NAME=value lines for running on your own computer. Never commit this file."""
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        name, sep, value = line.partition("=")
+        if sep and value.strip() and not name.strip().startswith("#"):
+            os.environ.setdefault(name.strip(), value.strip().strip("\"'"))
+
+
 def main() -> int:
+    load_keys_file()
+    os.environ.setdefault("PYTHONUTF8", "1")  # Bangla text on Windows
     command = sys.argv[1:] or [sys.executable, "-m", "parable_factory", "plan"]
     server_dir = Path(os.getenv("FREELLMAPI_DIR", "freellmapi")).resolve()
     config = json.loads(os.getenv("FREELLM_EXTRA_JSON", "").strip() or "{}")

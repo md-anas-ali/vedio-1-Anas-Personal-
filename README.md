@@ -4,6 +4,15 @@ AI-only 2D cut-out parable videos: Gemini plans -> Colab GPU (ComfyUI + Qwen-Ima
 
 Run: Actions -> "Parable Factory (AI + Colab GPU)" -> Run workflow.
 
+## নিজের কম্পিউটারে: FreeLLMAPI + Antigravity (Colab লাগে না)
+1. ইনস্টল করুন: Python 3.12, Node 22, Git, ffmpeg, Antigravity।
+2. এই ফোল্ডারটি Antigravity-তে খুলুন।
+3. টার্মিনালে একবার: `python scripts/setup_local.py`
+4. `keys.env` ফাইলে অন্তত একটি key দিন (একাধিক হলে কমা দিয়ে)। এই ফাইল কাউকে দেবেন না।
+5. এজেন্টকে লিখুন: `make-video skill দিয়ে বাংলায় একটি ভিডিও বানাও, বিষয়: ধৈর্য`
+
+ভিডিও পাবেন `outputs/run/final.mp4`। ছবির কোটা শেষ হলে পরে "আগের ভিডিওটা শেষ করো" লিখুন।
+
 ## Secrets (Settings -> Secrets and variables -> Actions)
 | Name | কী |
 |---|---|

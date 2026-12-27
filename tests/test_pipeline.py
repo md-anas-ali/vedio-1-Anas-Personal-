@@ -13,7 +13,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from parable_factory import assemble, code, frames, plan  # noqa: E402
+from parable_factory import assemble, code, frames, plan, studio  # noqa: E402
 
 GRAPHS = []
 
@@ -79,6 +79,20 @@ class PipelineTest(unittest.TestCase):
             self.assertAlmostEqual(plan.duration(final), 6.0, delta=0.15)
         server.shutdown()
         server.server_close()
+
+    def test_antigravity_pictures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            data = {"title": "t", "character": "c", "scenes": [{"shots": ["a", "b"]}, {"shots": ["c"]}]}
+            (out / "plan.json").write_text(json.dumps(data), encoding="utf-8")
+            todo = json.loads(studio.jobs(out).read_text(encoding="utf-8"))
+            self.assertEqual([j["reference"] for j in todo], [None, todo[0]["file"], todo[0]["file"]])
+            self.assertEqual(len(studio.problems(out)), 3)
+            Image.new("RGB", (1344, 756)).save(todo[0]["file"])
+            self.assertIn("not vertical", studio.problems(out)[0])
+            for job in todo:
+                Image.new("RGB", (768, 1376)).save(job["file"])
+            self.assertEqual(studio.problems(out), [])
 
     def test_voice_retries_then_switches_for_the_whole_video(self):
         used = []

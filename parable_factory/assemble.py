@@ -12,7 +12,9 @@ from .frames import frame_paths
 W, H, FPS = 1080, 1920, 30
 FADE = 0.4
 FONTS = ["/usr/share/fonts/truetype/noto/NotoSansBengali-Bold.ttf", "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
-         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
+         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+         "C:/Windows/Fonts/NirmalaB.ttf", "C:/Windows/Fonts/Nirmala.ttc",
+         "/System/Library/Fonts/Supplemental/Bangla Sangam MN.ttc"]
 
 
 def ff(*args) -> None:
@@ -66,7 +68,7 @@ def motion(n: int, seconds: float, spec: dict) -> tuple[list[str], str]:
     graph = []
     for i, hold in enumerate(holds):
         count = hold + (fade if i < n - 1 else 0)
-        graph.append(f"[{i}:v]scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,format=yuv420p,"
+        graph.append(f"[{i}:v]scale=2160:3840:force_original_aspect_ratio=increase:flags=lanczos,crop=2160:3840,format=yuv420p,"
                      f"setsar=1,loop=loop={count - 1}:size=1,setpts=N/{FPS}/TB,fps={FPS},settb=AVTB[v{i}]")
     last = "v0"
     if fade:
@@ -93,12 +95,12 @@ def clip(frames: list[Path], text: Path, seconds: float, zoom_in: bool, out: Pat
     graph, last = motion(len(frames), seconds, default_spec(len(frames), zoom_in))
     graph.append(f"[{last}][{len(frames)}:v]overlay=0:0,format=yuv420p[out]")
     ff(*args, "-i", text, "-filter_complex", ";".join(graph), "-map", "[out]", "-frames:v", round(seconds * FPS),
-       "-r", FPS, "-c:v", "libx264", "-preset", "medium", "-crf", "19", out)
+       "-r", FPS, "-c:v", "libx264", "-preset", "slow", "-crf", "17", out)
 
 
 def lay_text(video: Path, text: Path, seconds: float, out: Path) -> None:
     ff("-i", video, "-i", text, "-filter_complex", "[0:v][1:v]overlay=0:0,format=yuv420p[out]", "-map", "[out]",
-       "-frames:v", round(seconds * FPS), "-r", FPS, "-c:v", "libx264", "-preset", "medium", "-crf", "19", out)
+       "-frames:v", round(seconds * FPS), "-r", FPS, "-c:v", "libx264", "-preset", "slow", "-crf", "17", out)
 
 
 def make(plan_dir: Path) -> Path:

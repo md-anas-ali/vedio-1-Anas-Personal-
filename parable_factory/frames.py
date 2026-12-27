@@ -96,7 +96,7 @@ class Comfy:
 
 
 def frame_paths(plan_dir: Path, i: int, scene: dict) -> list[Path]:
-    return [plan_dir / "frames" / f"s{i:02d}_{k:02d}.png" for k in range(len(scene["shots"]) * PANELS)]
+    return [plan_dir / "frames" / f"s{i:02d}_{k:02d}.png" for k in range(len(scene["shots"]) * scene.get("panels", PANELS))]
 
 
 def split(sheet: Path, targets: list[Path]) -> None:
