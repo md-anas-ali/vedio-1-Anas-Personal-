@@ -1,4 +1,4 @@
-name: Parable Factory (AI + Colab GPU)
+name: Parable Factory (FreeLLMAPI + Antigravity + Qwen)
 on:
   workflow_dispatch:
     inputs:
@@ -85,9 +85,35 @@ jobs:
           git add state/history.json
           git diff --staged --quiet || { git commit -m "chore: record story [skip ci]"; git pull --rebase && git push; }
 
+  direct:
+    name: 1b. Antigravity directs the pictures
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    continue-on-error: true  # the video is still made without it
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: plan, path: outputs/run}
+      - name: Antigravity rewrites the shots for Qwen
+        env:
+          KEYS: ${{ secrets.AGY_GEMINI_API_KEY || secrets.GEMINI_API_KEY }}
+        run: |
+          export GEMINI_API_KEY="$(printf '%s' "$KEYS" | tr ',;' '\n\n' | awk 'NF{print $1; exit}')"
+          unset KEYS
+          [ -n "$GEMINI_API_KEY" ] || { echo "::warning::no Gemini key, Antigravity step skipped"; exit 0; }
+          curl -fsSL https://antigravity.google/cli/install.sh | bash
+          export PATH="$HOME/.local/bin:$PATH"
+          mkdir -p "$HOME/.gemini/antigravity-cli"
+          echo '{"modelProvider": "gemini"}' > "$HOME/.gemini/antigravity-cli/settings.json"
+          python3 scripts/agy_direct.py
+      - uses: actions/upload-artifact@v4
+        with: {name: plan, path: outputs/run, overwrite: true}
+
   wake:
     name: 2. Wake Colab GPU
-    needs: plan
+    needs: [plan, direct]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:

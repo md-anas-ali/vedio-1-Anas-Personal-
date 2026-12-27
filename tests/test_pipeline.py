@@ -94,6 +94,16 @@ class PipelineTest(unittest.TestCase):
                 Image.new("RGB", (768, 1376)).save(job["file"])
             self.assertEqual(studio.problems(out), [])
 
+    def test_antigravity_may_change_only_shot_texts(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+        from agy_direct import apply
+
+        data = {"scenes": [{"shots": ["a", "b"], "narration": "n"}]}
+        with self.assertRaises(ValueError):
+            apply(data, {"scenes": [["only one"]]})
+        self.assertEqual(data["scenes"][0]["shots"], ["a", "b"])
+        self.assertEqual(apply(data, {"scenes": [["x", "y"]]})["scenes"][0], {"shots": ["x", "y"], "narration": "n"})
+
     def test_voice_retries_then_switches_for_the_whole_video(self):
         used = []
 
