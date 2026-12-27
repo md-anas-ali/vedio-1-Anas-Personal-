@@ -1,0 +1,2 @@
+Pillow>=11
+edge-tts>=7.4.3,<8
