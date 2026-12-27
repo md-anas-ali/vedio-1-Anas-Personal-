@@ -30,7 +30,7 @@ Reply with JSON only:
 "scenes":[{{"narration":"","seconds":6,"label":"YEAR 1","tags":[{{"text":"SHELTERED","x":0.17,"y":0.40}}],
 "shots":["full English description of the picture","what changes a moment later"]}}]}}
 Rules: {count} scenes; the first hooks immediately; clear cause and effect; the last delivers the moral.
-"shots" has 1 to 3 items, always English, concrete: composition, positions, pose, objects, light, weather. Never ask for
+"shots" has 3 to 4 items (key frames in time order), always English, concrete: composition, positions, pose, objects, light, weather. Never ask for
 any text, letters, captions or split screen inside the picture. Keep the top fifth of the picture calm sky.
 "narration", "label" and "tags" are in {language}; label is at most 20 characters; 0 to 3 tags; x and y are 0..1."""
 
@@ -41,7 +41,7 @@ def validate(data: dict, song: bool) -> dict:
         raise ValueError("need 3-12 scenes")
     out = []
     for s in scenes:
-        shots = [str(x).strip() for x in s.get("shots", []) if str(x).strip()][:3]
+        shots = [str(x).strip() for x in s.get("shots", []) if str(x).strip()][:4]
         narration = " ".join(str(s.get("narration", "")).split())
         if not shots or (not song and not narration):
             raise ValueError("every scene needs shots and narration")

@@ -54,16 +54,14 @@ def overlay(scene: dict, path: Path) -> None:
     img.save(path)
 
 
-def clip(frames: list[Path], text: Path, seconds: float, zoom_in: bool, out: Path) -> None:
-    """Exactly round(seconds*FPS) frames; the shots share the time and cross-fade."""
+def motion(n: int, seconds: float, zoom_in: bool) -> tuple[list[str], str]:
+    """ffmpeg filters for n still inputs: they share the time, zoom slowly and cross-fade."""
     total = round(seconds * FPS)
-    n = len(frames)
     fade = round(min(FADE, seconds / n / 2) * FPS) if n > 1 else 0
     each = (total + fade * (n - 1)) // n
     lengths = [each] * (n - 1) + [total + fade * (n - 1) - each * (n - 1)]
-    args, graph = [], []
-    for i, (f, count) in enumerate(zip(frames, lengths)):
-        args += ["-i", f]
+    graph = []
+    for i, count in enumerate(lengths):
         z = f"1+0.08*on/{count}" if zoom_in else f"1.08-0.08*on/{count}"
         graph.append(f"[{i}:v]scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,"
                      f"zoompan=z='{z}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={count}:s={W}x{H}:fps={FPS},"
@@ -73,9 +71,21 @@ def clip(frames: list[Path], text: Path, seconds: float, zoom_in: bool, out: Pat
         at += lengths[i - 1] - fade
         graph.append(f"[{last}][v{i}]xfade=transition=fade:duration={fade / FPS}:offset={at / FPS}[x{i}]")
         last = f"x{i}"
-    graph.append(f"[{last}][{n}:v]overlay=0:0,format=yuv420p[out]")
-    ff(*args, "-i", text, "-filter_complex", ";".join(graph), "-map", "[out]", "-frames:v", total,
+    return graph, last
+
+
+def clip(frames: list[Path], text: Path, seconds: float, zoom_in: bool, out: Path) -> None:
+    """Exactly round(seconds*FPS) frames, with the text laid on top."""
+    args = [x for f in frames for x in ("-i", f)]
+    graph, last = motion(len(frames), seconds, zoom_in)
+    graph.append(f"[{last}][{len(frames)}:v]overlay=0:0,format=yuv420p[out]")
+    ff(*args, "-i", text, "-filter_complex", ";".join(graph), "-map", "[out]", "-frames:v", round(seconds * FPS),
        "-r", FPS, "-c:v", "libx264", "-preset", "medium", "-crf", "19", out)
+
+
+def lay_text(video: Path, text: Path, seconds: float, out: Path) -> None:
+    ff("-i", video, "-i", text, "-filter_complex", "[0:v][1:v]overlay=0:0,format=yuv420p[out]", "-map", "[out]",
+       "-frames:v", round(seconds * FPS), "-r", FPS, "-c:v", "libx264", "-preset", "medium", "-crf", "19", out)
 
 
 def make(plan_dir: Path) -> Path:
@@ -93,7 +103,11 @@ def make(plan_dir: Path) -> Path:
                 im.verify()
         overlay(s, work / f"text{i:02d}.png")
         clips.append(work / f"clip{i:02d}.mp4")
-        clip(frames, work / f"text{i:02d}.png", s["seconds"], i % 2 == 0, clips[-1])
+        anim = work / f"anim{i:02d}.mp4"  # made from code
+        if anim.exists():
+            lay_text(anim, work / f"text{i:02d}.png", s["seconds"], clips[-1])
+        else:
+            clip(frames, work / f"text{i:02d}.png", s["seconds"], i % 2 == 0, clips[-1])
     (work / "list.txt").write_text("".join(f"file '{c.name}'\n" for c in clips))
     silent = work / "silent.mp4"
     ff("-f", "concat", "-safe", "0", "-i", work / "list.txt", "-c", "copy", silent)

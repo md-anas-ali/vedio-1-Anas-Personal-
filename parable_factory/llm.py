@@ -42,7 +42,7 @@ def _gemini_models(key: str) -> list[str]:
     return best[1:] + best[:1]  # next best first, the busiest (newest) one last
 
 
-def _gemini(prompt: str, check, audio: Path | None, errors: list[str]):
+def _gemini(prompt: str, check, audio: Path | None, errors: list[str], images: list[bytes] = ()):
     for key in keys("GEMINI_API_KEY"):
         if not key_ok("GEMINI_API_KEY", f"{GEMINI}/openai", key):
             errors.append("gemini: wrong key, not used")
@@ -53,6 +53,9 @@ def _gemini(prompt: str, check, audio: Path | None, errors: list[str]):
                 if audio and audio.stat().st_size < 14_000_000:  # inline request limit
                     parts.append({"inline_data": {"mime_type": MIME[audio.suffix.lower()],
                                                   "data": base64.b64encode(audio.read_bytes()).decode()}})
+                for image in images:
+                    parts.append({"inline_data": {"mime_type": "image/jpeg",
+                                                  "data": base64.b64encode(image).decode()}})
                 try:
                     res = _http(f"{GEMINI}/models/{model}:generateContent", {"x-goog-api-key": key},
                                 {"contents": [{"parts": parts}],
@@ -65,17 +68,20 @@ def _gemini(prompt: str, check, audio: Path | None, errors: list[str]):
             errors.append(f"gemini: {str(exc)[:150]}")
 
 
-def _gateway(prompt: str, check, errors: list[str]):
+def _gateway(prompt: str, check, errors: list[str], images: list[bytes] = ()):
     """FreeLLMAPI (or any OpenAI-compatible endpoint): named models only, in order; a failure moves to the next."""
     base = os.getenv("LLM_BASE_URL", "").rstrip("/")
     models = [m for m in (os.getenv("LLM_MODELS") or os.getenv("LLM_MODEL") or "").split(",") if m and m != "auto"]
     if base and not models:
         errors.append("set LLM_MODEL for this endpoint (auto is not used)")
+    content = prompt if not images else [{"type": "text", "text": prompt}] + [
+        {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(i).decode()}}
+        for i in images]
     for model in models if base else []:
         for key in keys("LLM_API_KEY"):
             try:
                 res = _http(f"{base}/chat/completions", {"Authorization": f"Bearer {key}"},
-                            {"model": model, "messages": [{"role": "user", "content": prompt}]})
+                            {"model": model, "messages": [{"role": "user", "content": content}]})
                 result = check(parse_json(res["choices"][0]["message"]["content"]))
                 print(f"planned by {model}", flush=True)
                 return result
@@ -84,11 +90,12 @@ def _gateway(prompt: str, check, errors: list[str]):
                 print(f"{model} failed, trying the next: {str(exc)[:150]}", flush=True)
 
 
-def ask(prompt: str, check, audio: Path | None = None):
-    """FreeLLMAPI first; Gemini first when it has to listen to a song. The other one is the fallback."""
+def ask(prompt: str, check, audio: Path | None = None, images: list[bytes] = ()):
+    """FreeLLMAPI first; Gemini first when it has to listen or look. The other one is the fallback."""
     errors: list[str] = []
-    steps = [lambda: _gateway(prompt, check, errors), lambda: _gemini(prompt, check, audio, errors)]
-    for step in steps[::-1] if audio else steps:
+    steps = [lambda: _gateway(prompt, check, errors, images),
+             lambda: _gemini(prompt, check, audio, errors, images)]
+    for step in steps[::-1] if audio or images else steps:
         result = step()
         if result is not None:
             return result

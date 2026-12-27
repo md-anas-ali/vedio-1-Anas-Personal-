@@ -13,7 +13,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from parable_factory import assemble, frames, plan  # noqa: E402
+from parable_factory import assemble, code, frames, plan  # noqa: E402
 
 GRAPHS = []
 
@@ -61,6 +61,8 @@ class PipelineTest(unittest.TestCase):
                 subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", str(out / s["voice"])], check=True)
             (out / "plan.json").write_text(json.dumps(data), encoding="utf-8")
             frames.make(out, frames.Comfy(f"http://127.0.0.1:{server.server_port}"), "model.gguf")
+            code.make(out)
+            self.assertEqual(len(list((out / "work").glob("anim*.mp4"))), 3)
             final = assemble.make(out)
             self.assertEqual(len(GRAPHS), 6)
             self.assertAlmostEqual(plan.duration(final), 6.0, delta=0.15)

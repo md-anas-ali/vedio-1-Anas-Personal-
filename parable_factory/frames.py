@@ -1,4 +1,4 @@
-"""Every picture is a Qwen-Image-Edit edit of the master reference (run on ComfyUI)."""
+"""Every picture is a Qwen-Image-Edit edit of a blank canvas, or of the previous moment (run on ComfyUI)."""
 from __future__ import annotations
 
 import io
@@ -11,12 +11,11 @@ import uuid
 import zlib
 from pathlib import Path
 
-MASTER = Path("assets/reference/master.png")
 LORA = "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
 W, H = 768, 1344
 
-STYLE = ("Image 1 is the master style reference. Keep exactly its art style: 2D cut-out parable illustration, soft "
-         "gradients, clean dark outlines, the same white jointed stickman design, detailed layered environment. ")
+STYLE = ("Image 1 is a blank canvas, paint over all of it. Art style: 2D cut-out parable illustration, soft "
+         "gradients, clean dark outlines, the a white faceless jointed stickman, detailed layered environment. ")
 RULES = " Full vertical picture, one single panel. No text, no letters, no captions, no watermark."
 
 
@@ -91,14 +90,14 @@ class Comfy:
 
 
 def make(plan_dir: Path, comfy: Comfy | None = None, unet: str | None = None) -> None:
-    from PIL import Image, ImageOps
+    from PIL import Image
 
     plan = json.loads((plan_dir / "plan.json").read_text(encoding="utf-8"))
     comfy = comfy or Comfy()
     unet = unet or json.loads(Path("/tmp/parable_model.json").read_text())["unet"]
     buf = io.BytesIO()
-    ImageOps.fit(Image.open(MASTER).convert("RGB"), (W, H), Image.LANCZOS).save(buf, "PNG")
-    master = comfy.upload("master.png", buf.getvalue())
+    Image.new("RGB", (W, H), "white").save(buf, "PNG")
+    blank = comfy.upload("blank.png", buf.getvalue())
     frames = plan_dir / "frames"
     frames.mkdir(exist_ok=True)
     seed = zlib.crc32(plan["title"].encode())
@@ -111,6 +110,6 @@ def make(plan_dir: Path, comfy: Comfy | None = None, unet: str | None = None) ->
                 follow = ("Image 2 is the previous moment: keep its setting, camera and characters, change only: "
                           if previous else "Create a new scene: ")
                 prompt = f"{STYLE}Character: {plan['character']}. {follow}{shot}.{RULES}"
-                path.write_bytes(comfy.run(graph(unet, master, previous, prompt, seed + i)))
+                path.write_bytes(comfy.run(graph(unet, blank, previous, prompt, seed + i)))
                 print("frame", name, flush=True)
             previous = comfy.upload(name, path.read_bytes())
