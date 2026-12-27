@@ -22,6 +22,11 @@ Run: Actions -> "Parable Factory (FreeLLMAPI + Antigravity + Qwen)" -> Run workf
 
 `test_only` তুলে চালালে নতুন গল্প থেকে শুরু হয়। API key দিয়ে `agy` ছবি বানাতে পারে কি না এখনো যাচাই হয়নি।
 
+## কোড দিয়ে অ্যানিমেশন (ফ্রি, AI ছবি বা key লাগে না)
+Actions -> "Parable Animation (code, free)" -> Run workflow। ভিডিও `animation-...` artifact-এ পাবেন।
+এখন একটি গল্পই আছে (বাঁশের নীরব বছর), পুরোটা `animation/render.py`-তে লেখা। নতুন গল্প মানে নতুন দৃশ্যের কোড।
+শব্দে বাতাস, বৃষ্টি, বাজ ও হালকা সুর আছে; কণ্ঠে বর্ণনা নেই।
+
 ## Secrets (Settings -> Secrets and variables -> Actions)
 | Name | কী |
 |---|---|
