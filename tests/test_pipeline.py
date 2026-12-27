@@ -96,7 +96,13 @@ class PipelineTest(unittest.TestCase):
 
     def test_antigravity_may_change_only_shot_texts(self):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-        from agy_direct import apply
+        from agy_direct import apply, gateway_env
+
+        env = gateway_env({"LLM_BASE_URL": "http://127.0.0.1:3001/v1", "LLM_API_KEY": "local", "GROQ_API_KEY": "real"})
+        self.assertEqual((env["GOOGLE_GEMINI_BASE_URL"], env["GEMINI_API_KEY"]), ("http://127.0.0.1:3001", "local"))
+        self.assertNotIn("GROQ_API_KEY", env)
+        with self.assertRaises(RuntimeError):
+            gateway_env({"GEMINI_API_KEY": "real"})
 
         data = {"scenes": [{"shots": ["a", "b"], "narration": "n"}]}
         with self.assertRaises(ValueError):

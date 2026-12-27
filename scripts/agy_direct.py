@@ -3,6 +3,7 @@
 Only the shot texts can change. If anything goes wrong the plan from FreeLLMAPI is kept as it is.
 """
 import json
+import os
 import shlex
 import shutil
 import subprocess
@@ -32,6 +33,16 @@ def apply(plan: dict, better: dict) -> dict:
     return plan
 
 
+def gateway_env(env: dict) -> dict:
+    """Point agy at the FreeLLMAPI running on this machine; it gets no real provider key."""
+    base, key = env.get("LLM_BASE_URL", ""), env.get("LLM_API_KEY", "")
+    if not base.startswith("http://127.0.0.1") or not key:
+        raise RuntimeError("FreeLLMAPI is not running")
+    out = {k: v for k, v in env.items() if not k.endswith(("_API_KEY", "_JSON"))}
+    out.update(GOOGLE_GEMINI_BASE_URL=base.removesuffix("/v1"), GEMINI_API_KEY=key)
+    return out
+
+
 def main() -> int:
     path = Path(sys.argv[1] if len(sys.argv) > 1 else "outputs/run/plan.json")
     try:
@@ -42,7 +53,7 @@ def main() -> int:
             agy = ["agy", "-p", ASK, "--add-dir", tmp, "--dangerously-skip-permissions"]
             if shutil.which("script"):  # agy -p can stay silent without a terminal
                 agy = ["script", "-qec", shlex.join(agy), "/dev/null"]
-            subprocess.run(agy, cwd=tmp, timeout=600, check=False)
+            subprocess.run(agy, cwd=tmp, env=gateway_env(dict(os.environ)), timeout=600, check=False)
             better = json.loads(Path(tmp, "better.json").read_text(encoding="utf-8"))
         plan = apply(plan, better)
         path.write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")

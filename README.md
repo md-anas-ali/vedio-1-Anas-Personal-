@@ -4,7 +4,7 @@ AI-only 2D cut-out parable videos: Gemini plans -> Colab GPU (ComfyUI + Qwen-Ima
 
 Run: Actions -> "Parable Factory (FreeLLMAPI + Antigravity + Qwen)" -> Run workflow.
 
-কে কী করে: FreeLLMAPI/Gemini গল্প লেখে -> Antigravity (`agy`) ছবির বর্ণনা ঘষেমেজে দেয় -> Qwen (Colab GPU) ছবি আঁকে -> কোড ও ffmpeg ভিডিও জোড়ে। Antigravity ব্যর্থ হলে আগের বর্ণনাতেই ভিডিও হয়।
+কে কী করে: FreeLLMAPI/Gemini গল্প লেখে -> Antigravity (`agy`, FreeLLMAPI-র মডেল দিয়ে চলে) ছবির বর্ণনা ঘষেমেজে দেয় -> Qwen (Colab GPU) ছবি আঁকে -> কোড ও ffmpeg ভিডিও জোড়ে। Antigravity ব্যর্থ হলে আগের বর্ণনাতেই ভিডিও হয়।
 
 ## নিজের কম্পিউটারে: FreeLLMAPI + Antigravity (Colab লাগে না)
 1. ইনস্টল করুন: Python 3.12, Node 22, Git, ffmpeg, Antigravity।

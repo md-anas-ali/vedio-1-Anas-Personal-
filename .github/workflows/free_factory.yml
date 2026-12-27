@@ -96,18 +96,32 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
         with: {name: plan, path: outputs/run}
-      - name: Antigravity rewrites the shots for Qwen
-        env:
-          KEYS: ${{ secrets.AGY_GEMINI_API_KEY || secrets.GEMINI_API_KEY }}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Build FreeLLMAPI gateway
+        continue-on-error: true
         run: |
-          export GEMINI_API_KEY="$(printf '%s' "$KEYS" | tr ',;' '\n\n' | awk 'NF{print $1; exit}')"
-          unset KEYS
-          [ -n "$GEMINI_API_KEY" ] || { echo "::warning::no Gemini key, Antigravity step skipped"; exit 0; }
+          git init -q "$RUNNER_TEMP/freellmapi" && cd "$RUNNER_TEMP/freellmapi"
+          git fetch -q --depth 1 https://github.com/tashfeenahmed/freellmapi cba628f2630a9e99775bc6240f0ef9c7b7cda969
+          git checkout -q FETCH_HEAD
+          npm ci --no-audit --no-fund
+          npm run build -w server
+      - name: Install Antigravity CLI
+        run: |
           curl -fsSL https://antigravity.google/cli/install.sh | bash
-          export PATH="$HOME/.local/bin:$PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           mkdir -p "$HOME/.gemini/antigravity-cli"
           echo '{"modelProvider": "gemini"}' > "$HOME/.gemini/antigravity-cli/settings.json"
-          python3 scripts/agy_direct.py
+      - name: Antigravity (on FreeLLMAPI) rewrites the shots for Qwen
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          FREELLM_EXTRA_JSON: ${{ secrets.FREELLM_EXTRA_JSON }}
+          FREELLMAPI_DIR: ${{ runner.temp }}/freellmapi
+        run: python3 scripts/run_with_gateway.py python3 scripts/agy_direct.py
       - uses: actions/upload-artifact@v4
         with: {name: plan, path: outputs/run, overwrite: true}
 
