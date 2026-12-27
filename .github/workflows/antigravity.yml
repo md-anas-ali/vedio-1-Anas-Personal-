@@ -9,8 +9,8 @@ on:
       language:
         description: "Narration and on-screen text"
         type: choice
-        options: [bn, en]
-        default: bn
+        options: [en, bn]
+        default: en
       test_only:
         description: "Draw ONE picture and stop (check cost and quality first)"
         type: boolean

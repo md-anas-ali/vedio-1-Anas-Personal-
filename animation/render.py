@@ -1,8 +1,9 @@
-"""Code-drawn 2D parable animation (no AI pictures, no GPU): python animation/render.py out.mp4
+"""Code-drawn 2D parable animation (no AI pictures, no GPU): python animation/render.py out.mp4 [--lang en|bn]
 Story: the bamboo's quiet years. 1080x1920, 30 fps. Every frame is drawn from the time t."""
 from __future__ import annotations
 
 import math
+import os
 import random
 import subprocess
 import sys
@@ -18,7 +19,9 @@ from PIL import Image, ImageDraw, ImageFont
 W, H, FPS, DUR = 1080, 1920, 30, 34.0
 GY, SEED = 1250, 440  # ground line, where the bamboo stands
 INK = 0xFF191A2E
-FONT = "/usr/share/fonts/truetype/noto/NotoSansBengali-Bold.ttf"
+FONTS = {"en": "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+         "bn": "/usr/share/fonts/truetype/noto/NotoSansBengali-Bold.ttf"}
+LANG = "en"
 
 
 def clamp(v, a=0.0, b=1.0):
@@ -421,14 +424,23 @@ def draw_seed(c, t):
 
 
 # ---------------------------------------------------------------- words
-TEXTS = [(.6, 5.6, "একটি ছোট বীজ", 88), (7.0, 8.6, "বছর ১", 92), (8.7, 10.2, "বছর ২", 92), (10.3, 11.8, "বছর ৩", 92),
-         (11.9, 13.8, "বছর ৪", 92), (15.6, 19.0, "কিছুই কি হচ্ছে না?", 80), (19.3, 21.8, "তবু সে ছাড়ল না।", 80),
-         (23.0, 27.6, "বছর ৫", 104), (29.3, DUR, "আগে শেকড়,", 96), (30.6, DUR, "তারপর উচ্চতা।", 96)]
+# start, end, y, size, words in each language
+TEXTS = [
+    (.6, 5.6, 160, 88, {"en": "A tiny seed", "bn": "একটি ছোট বীজ"}),
+    (7.0, 8.6, 160, 92, {"en": "YEAR 1", "bn": "বছর ১"}),
+    (8.7, 10.2, 160, 92, {"en": "YEAR 2", "bn": "বছর ২"}),
+    (10.3, 11.8, 160, 92, {"en": "YEAR 3", "bn": "বছর ৩"}),
+    (11.9, 13.8, 160, 92, {"en": "YEAR 4", "bn": "বছর ৪"}),
+    (15.6, 19.0, 160, 80, {"en": "Is nothing happening?", "bn": "কিছুই কি হচ্ছে না?"}),
+    (19.3, 21.8, 160, 80, {"en": "Still, he stayed.", "bn": "তবু সে ছাড়ল না।"}),
+    (23.0, 27.6, 160, 104, {"en": "YEAR 5", "bn": "বছর ৫"}),
+    (29.3, DUR, 160, 96, {"en": "Roots first,", "bn": "আগে শেকড়,"}),
+    (30.6, DUR, 290, 96, {"en": "then height.", "bn": "তারপর উচ্চতা।"})]
 
 
 @lru_cache(maxsize=None)
-def words(text, size):
-    font = ImageFont.truetype(FONT, size, layout_engine=ImageFont.Layout.RAQM)
+def words(text, size, lang):
+    font = ImageFont.truetype(FONTS[lang], size, layout_engine=ImageFont.Layout.RAQM)
     pad = 30
     l, t, r, b = ImageDraw.Draw(Image.new("L", (1, 1))).textbbox((0, 0), text, font=font, stroke_width=7)
     img = Image.new("RGBA", (r - l + 2 * pad, b - t + 2 * pad))
@@ -438,11 +450,10 @@ def words(text, size):
 
 
 def draw_words(c, t):
-    for start, end, text, size in TEXTS:
+    for start, end, y, size, text in TEXTS:
         if start <= t <= end:
             a = ramp(t, start, start + .35) * (1 if end == DUR else 1 - ramp(t, end - .3, end))
-            img = words(text, size)
-            y = 160 if text != "তারপর উচ্চতা।" else 290
+            img = words(text[LANG], size, LANG)
             p = skia.Paint(Color=rgb((255, 255, 255), a))
             c.drawImage(img, (W - img.width()) / 2, y + 26 * (1 - ramp(t, start, start + .5)), skia.SamplingOptions(), p)
 
@@ -528,11 +539,20 @@ def soundtrack(path: Path, rate=44100):
 
 
 def main():
-    out = Path(sys.argv[1] if len(sys.argv) > 1 else "animation.mp4")
+    global LANG
+    args = sys.argv[1:]
+    LANG = os.getenv("VIDEO_LANG") or "en"
+    if "--lang" in args:
+        i = args.index("--lang")
+        LANG = args[i + 1]
+        del args[i:i + 2]
+    if LANG not in FONTS:
+        raise SystemExit("language must be en or bn")
+    out = Path(args[0] if args else "animation.mp4")
     out.parent.mkdir(parents=True, exist_ok=True)
     surface = skia.Surface(W, H)
-    if len(sys.argv) > 2:  # still pictures for checking: render.py dir 3 12 24
-        for s in sys.argv[2:]:
+    if len(args) > 1:  # still pictures for checking: render.py dir/x.mp4 3 12 24
+        for s in args[1:]:
             with surface as c:
                 frame(c, float(s))
             surface.makeImageSnapshot().save(str(out.parent / f"still_{s}.png"), skia.kPNG)

@@ -11,7 +11,7 @@ Run: Actions -> "Parable Factory (FreeLLMAPI + Antigravity + Qwen)" -> Run workf
 2. এই ফোল্ডারটি Antigravity-তে খুলুন।
 3. টার্মিনালে একবার: `python scripts/setup_local.py`
 4. `keys.env` ফাইলে অন্তত একটি key দিন (একাধিক হলে কমা দিয়ে)। এই ফাইল কাউকে দেবেন না।
-5. এজেন্টকে লিখুন: `make-video skill দিয়ে বাংলায় একটি ভিডিও বানাও, বিষয়: ধৈর্য`
+5. এজেন্টকে লিখুন: `make-video skill দিয়ে ইংরেজিতে একটি ভিডিও বানাও, বিষয়: ধৈর্য`
 
 ভিডিও পাবেন `outputs/run/final.mp4`। ছবির কোটা শেষ হলে পরে "আগের ভিডিওটা শেষ করো" লিখুন।
 
@@ -23,7 +23,7 @@ Run: Actions -> "Parable Factory (FreeLLMAPI + Antigravity + Qwen)" -> Run workf
 `test_only` তুলে চালালে নতুন গল্প থেকে শুরু হয়। API key দিয়ে `agy` ছবি বানাতে পারে কি না এখনো যাচাই হয়নি।
 
 ## কোড দিয়ে অ্যানিমেশন (ফ্রি, AI ছবি বা key লাগে না)
-Actions -> "Parable Animation (code, free)" -> Run workflow। ভিডিও `animation-...` artifact-এ পাবেন।
+Actions -> "Parable Animation (code, free)" -> Run workflow। `language`: ডিফল্ট `en` (ইংরেজি), চাইলে `bn` (বাংলা)। ভিডিও `animation-...` artifact-এ পাবেন।
 এখন একটি গল্পই আছে (বাঁশের নীরব বছর), পুরোটা `animation/render.py`-তে লেখা। নতুন গল্প মানে নতুন দৃশ্যের কোড।
 শব্দে বাতাস, বৃষ্টি, বাজ ও হালকা সুর আছে; কণ্ঠে বর্ণনা নেই।
 

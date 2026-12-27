@@ -7,8 +7,8 @@ Run every command from the project root. Use `python3` if `python` is not found.
 
 1. Setup, only if `freellmapi/server/dist/index.js` is missing: `python scripts/setup_local.py`.
    If `keys.env` has no key, ask the user to fill it in. Never print or commit the keys.
-2. Ask for the topic (blank = you choose) and language (bn or en), if not already given.
-3. Plan and voice: `python scripts/run_with_gateway.py python -m parable_factory plan --lang bn --topic "..."`
+2. Ask for the topic (blank = you choose) and language (en by default, bn if they want Bangla), if not already given.
+3. Plan and voice: `python scripts/run_with_gateway.py python -m parable_factory plan --lang en --topic "..."`
    To resume an unfinished video, skip this step (it starts a new video).
 4. `python -m parable_factory jobs` writes `outputs/run/image_jobs.json`.
 5. For each job in order, skipping files that already exist:
